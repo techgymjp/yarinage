@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>やり投げ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="全力で走って、投げて、踏みとどまれ！ 線を1cmでも越えたら記録なし。指1本の3Dやり投げ。">
+<meta property="og:title" content="やり投げ / Javelin Throw">
+<meta property="og:description" content="全力で走って、投げて、踏みとどまれ！ Sprint, throw, then STOP.">
+<meta property="og:url" content="https://techgymjp.github.io/yarinage/">
+<meta name="theme-color" content="#2f86c9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f74ad'/%3E%3Cpath d='M5 27 27 5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M20 5h7v7' fill='none' stroke='%23f0532a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="modulepreload" href="js/physics.js"><link rel="modulepreload" href="js/i18n.js"><link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/scene.js"><link rel="modulepreload" href="vendor/three.module.min.js"><link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view"></canvas>
+
+  <div id="hud" hidden>
+    <div id="count" dir="ltr"></div>
+    <button id="sound" data-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <div id="big"></div>
+    <div id="small"></div>
+  </div>
+
+  <section id="titleScreen" class="screen">
+    <select id="lang" data-label="language"></select>
+    <h1 data-t="title">やり投げ</h1>
+    <div class="buttons">
+      <button id="start" class="main" disabled></button>
+      <button id="how" data-t="howto"></button>
+    </div>
+  </section>
+
+  <section id="howScreen" class="screen sheet" hidden>
+    <h2 data-t="howto"></h2>
+    <ol><li data-t="step1"></li><li data-t="step2"></li><li data-t="step3"></li><li data-t="step4"></li></ol>
+    <p id="pc" data-t="pc"></p>
+    <div class="buttons"><button id="back" class="main" data-t="back"></button></div>
+  </section>
+
+  <section id="throwScreen" class="screen low" hidden>
+    <div class="card">
+      <div id="tCount" dir="ltr"></div>
+      <div id="tMain" class="mark"></div><div id="tGap" class="gap"></div>
+      <button id="next" class="main" data-t="next"></button>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="screen low" hidden>
+    <div class="card">
+      <div id="rLabel" data-t="best"></div>
+      <div id="rMain" class="mark"></div><div id="rGap" class="gap"></div>
+      <ol id="rList"></ol>
+      <button id="again" class="main" data-t="again"></button>
+      <div class="pair"><button id="share" data-t="share"></button><button id="home" data-t="home"></button></div>
+      <div id="toast" role="status"></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
