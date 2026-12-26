@@ -45,10 +45,18 @@ test('強く投げるほど遠くへ飛び、止まりにくい', () => {
 });
 test('フリックの向きが角度、速さと長さが強さになる', () => {
   assert.equal(swipe(.1, -.1, 90).deg, 34); assert.equal(swipe(-.1, -.1, 90).deg, 34);
-  assert.ok(swipe(.02, -.2, 90).deg > 50); assert.ok(!swipe(.05, .1, 90).ok); assert.ok(swipe(.2, -.02, 90).deg < TUNE.flatBelow);
+  assert.ok(swipe(.02, -.2, 90).deg > 50); assert.ok(!swipe(.05, .1, 90).ok); assert.ok(swipe(.2, -.035, 90).deg < TUNE.flatBelow);
   assert.ok(swipe(.1, -.1, 60).power > swipe(.1, -.1, 180).power); assert.ok(swipe(.14, -.14, 120).power > swipe(.05, -.05, 43).power);
   const still = readFlick([{ t: 900, x: .5, y: .5 }], { t: 1000, x: .5, y: .5 }); assert.ok(!still.ok && still.power === 0);
   assert.deepEqual(swipe(.1, -.12, 100), swipe(.1, -.12, 100));
+});
+test('離しただけ・指のぶれ・ゆっくりずれただけでは投げない', () => {
+  for (const [dx, dy, ms] of [[0, 0, 100], [.01, -.02, 30], [.03, -.04, 40], [-.02, .05, 40], [.2, 0, 90], [.05, -.1, 3000], [.03, -.03, 16]]) assert.ok(!swipe(dx, dy, ms).ok, `${dx},${dy},${ms}`);
+  const hold = readFlick([{ t: 0, x: .3, y: .7 }], { t: 5000, x: .32, y: .67 }); assert.ok(!hold.ok);
+});
+test('はじいたあと少し止まってから離しても投げる', () => {
+  const s = []; for (let i = 0; i <= 8; i++) s.push({ t: 1000 + i * 10, x: .3 + .015 * i, y: .7 - .015 * i });
+  const r = readFlick(s, { t: 1230, x: .42, y: .58 }); assert.ok(r.ok && r.deg === 34 && r.power > .5);
 });
 test('一瞬の速いフリックも取りこぼさない', () => {
   const r = readFlick([{ t: 0, x: .3, y: .7 }, { t: 5000, x: .35, y: .65 }], { t: 5010, x: .42, y: .58 });

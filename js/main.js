@@ -36,7 +36,7 @@ function show(id, focus) {
 // title → ready → run → slide → flag → panel（槍は slide と flag の間、上の画面で飛んでいる）
 let state = 'title', throws = [], raf = 0, last = 0;
 let t0 = 0, phase = 0, stepN = 0, shot = null, clock = 0, wall = 0, pressed = null;
-let angle = TUNE.angleStart, wind = 0, trail = [], turning = 0, lastMark = null, split = 0;
+let angle = TUNE.weakAngle, wind = 0, trail = [], lastMark = null, split = 0;
 let slow = 0, frames = 0, beat = 0;
 
 const still = { x: TUNE.startX, phase: 0, v: 0, brace: 0, wobble: 0, throwK: 0, held: true, time: 0, tilt: 30 };
@@ -66,7 +66,7 @@ function ready(keepWind = false) {
   show(null); $('hud').dataset.mode = 'ready';
   put('count', `${throws.length + 1} / 3`); put('big', t.hold); put('small', '');
   put('dist', ''); $('dist').className = ''; $('split').hidden = true;
-  angle = TUNE.angleStart; turning = 0; trail = []; $('hud').dataset.input = $('hud').dataset.hint = ''; snd.wake(calm);
+  angle = TUNE.weakAngle; trail = []; $('hud').dataset.hint = ''; snd.wake(calm);
   if (!keepWind) wind = (Math.random() < .5 ? -1 : 1) * Math.round(3 + Math.random() * (TUNE.windMax * 10 - 3)) / 10; // 投げるたびに変わる
   $('windArrow').style.transform = wind < 0 ? 'rotate(180deg)' : ''; put('windNum', ltr(Math.abs(wind).toFixed(1) + ' m/s')); put('windWord', wind < 0 ? t.head : t.tail); showAngle();
   drawIdle(false); start();
@@ -80,7 +80,7 @@ function stop() { cancelAnimationFrame(raf); raf = 0; snd.wind(0); }
 const stamp = e => { const n = performance.now(); return e.timeStamp > 0 && Math.abs(n - e.timeStamp) < 250 ? e.timeStamp : n; };
 function press(id, time) {
   if (state !== 'ready' || pressed !== null) return;
-  snd.wake(); pressed = id; t0 = time; state = 'run'; $('hud').dataset.mode = 'run'; $('hud').dataset.input = id === 'key' ? 'key' : 'touch'; put('big', ''); start();
+  snd.wake(); pressed = id; t0 = time; state = 'run'; $('hud').dataset.mode = 'run'; put('big', ''); start();
 }
 // BGM：待つ間は低音だけ、速くなるほど太鼓と旋律が重なる
 const calm = () => snd.mix(.42, 0, 0, .5);
@@ -90,12 +90,12 @@ function release(id, time, point) {
   const p = runAt(Math.max(0, (time - t0) / 1000));
   if (p.x >= 0) return overrun();
   if (p.v < TUNE.minSpeed) return ready(true); // うっかり触れただけなら1投に数えない
-  const f = point ? readFlick(trail, { t: time, ...point }) : { deg: angle, power: TUNE.keyPower };
-  if (point && !f.ok) { // はじいていないので投げない。1投に数えず、はじき方を知らせて走り出しに戻る
+  const f = readFlick(trail, { t: time, ...point });
+  if (!f.ok) { // はじいていないので投げない。1投に数えず、はじき方を知らせて走り出しに戻る
     ready(true); put('big', t.flick); $('hud').dataset.hint = 'flick';
     return setTimeout(() => { if (state === 'ready') { put('big', t.hold); $('hud').dataset.hint = ''; } }, 1600);
   }
-  angle = Math.max(TUNE.angleMin, Math.min(TUNE.angleMax, f.deg)); if (f.from) showTrail(f.from, point);
+  angle = Math.max(TUNE.angleMin, Math.min(TUNE.angleMax, f.deg)); showTrail(f.from, point);
   launch(p.x, p.v, true, f.power);
 }
 // 着信などで操作が途切れたら、1投に数えずにやり直す
@@ -132,14 +132,6 @@ function showTrail(a, b) {
 addEventListener('pointerup', e => release(e.pointerId, stamp(e), place(e)));
 addEventListener('pointercancel', e => abort(e.pointerId));
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => {
-  if ((e.code === 'ArrowDown' || e.code === 'ArrowUp') && state === 'run' && pressed === 'key') { e.preventDefault(); turning = e.code === 'ArrowDown' ? 1 : -1; if (!e.repeat) turn(turning); return; }
-  if (e.code !== 'Space' || (state !== 'ready' && state !== 'run' && state !== 'slide')) return;
-  e.preventDefault(); if (!e.repeat) press('key', stamp(e));
-});
-addEventListener('keyup', e => { if (e.code === 'ArrowDown' || e.code === 'ArrowUp') turning = 0; if (e.code === 'Space') { if (pressed === 'key') e.preventDefault(); release('key', stamp(e)); } });
-let turned = 0;
-function turn(n) { turned = 0; angle = Math.max(TUNE.angleMin, Math.min(TUNE.angleMax, angle + n)); showAngle(); }
 addEventListener('blur', () => abort());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { abort(); snd.stopAll(); } snd.sleep(document.hidden); });
 
@@ -156,13 +148,12 @@ function frame(now) {
 function doRun(now, dt) {
   const p = runAt(Math.max(0, (now - t0) / 1000));
   if (p.x >= 0) { overrun(); return doSlide(0); }
-  if (turning && (turned += dt) > .09) turn(turning);
   phase += dt * p.v / (.62 + .16 * p.v) * Math.PI;
   const n = Math.floor(phase / Math.PI);
   if (n > stepN) { stepN = n; snd.play('step', .35 + p.v * .08, .9 + p.v * .03 + (n & 1) * .05); }
-  world.pose({ ...still, x: p.x, v: p.v, phase, tilt: pressed === 'key' ? angle : TUNE.weakAngle }); runCam(p.x, p.v);
+  world.pose({ ...still, x: p.x, v: p.v, phase, tilt: TUNE.weakAngle }); runCam(p.x, p.v);
   const m = Math.min(1, p.v / 6.8); snd.mix(.5, Math.max(0, m * 1.35 - .25) * .5, Math.max(0, m * 2 - .95) * .42, .12, 1 + .07 * m);
-  if (p.x > -13) put('big', pressed === 'key' ? '' : t.flick); // そろそろはじく合図
+  if (p.x > -13) put('big', t.flick); // そろそろはじく合図
   snd.wind(Math.min(1, p.v / 7) * .8); put('small', ltr(p.v.toFixed(1) + ' m/s'));
 }
 

@@ -22,5 +22,7 @@
 
 人体モデルのもと：[MakeHuman](http://www.makehumancommunity.org) の人体データ（CC0 1.0。npm の `ara3d-data` 1.4.0 に収録のもの）。服と番号札は自作で、実在の選手や団体とは関係ありません。
 
+公開前に：`index.html` の `?v=` の番号を書き換えると、前に遊んだ人にも新しいファイルが届きます（`sed -i 's/?v=[0-9a-z]*/?v=新しい番号/g' index.html`）。
+
 手元で動かす：`python3 -m http.server` → http://localhost:8000/
 計算の確認：`node --test tests/*.mjs`

@@ -10,10 +10,9 @@ export const TUNE = {
   brakeStrong: 5.5,   // 最も強く投げたとき。体が流れて止まりにくい
   weakThrow: 0.74,    // 最も弱く投げたときの、槍の速さの割合（最も強いときが1）
   weakAngle: 30,      // 走っている間に槍を構える角度
-  keyPower: 0.8,      // スペースキーで投げるときの強さ
   spearBase: 15,      // 槍が離れる速さ = spearBase + spearGain × 走る速さ
   spearGain: 2.15,
-  angleStart: 30, angleMin: 10, angleMax: 62, // キー操作の初めの角度と範囲 (度)
+  angleMin: 10, angleMax: 62, // 投げる角度の範囲 (度)
   flatBelow: 22,      // これより低いと、腹から落ちて無効
   steepLoss: 0.0052,  // 角度を1度上げるごとに、槍が離れる速さが落ちる割合。無風で34度前後が最も飛ぶように合わせてある
   windMax: 3,         // 風の強さの上限 (m/s)。追い風がプラス
