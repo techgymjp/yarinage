@@ -35,7 +35,7 @@ export function createWorld(canvas, mobile, model) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, .5, .08, 420);
   scene.background = new THREE.Color(0x6b8a58); // 空の絵の下のすき間を埋める
   scene.fog = new THREE.Fog(0xcddde4, 60, 420);
-  scene.add(new THREE.HemisphereLight(0xcfe3f7, 0x8d8c78, 1.55));
+  const hemi = new THREE.HemisphereLight(0xcfe3f7, 0x8d8c78, 1.55); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 3.0); sun.position.set(...SUN); scene.add(sun);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
@@ -62,28 +62,28 @@ export function createWorld(canvas, mobile, model) {
     g.fillStyle = '#9d9d9d'; g.fillRect(0, 0, W, W);
     wrapDots(g, W, 11000, (x, y, i) => { const r = 1.3 + i % 5 * .55, s = 116 + (i * 37) % 92; g.fillStyle = 'rgba(40,40,40,.32)'; g.beginPath(); g.arc(x + .8, y + 1, r, 0, 7); g.fill(); g.fillStyle = `rgb(${s},${s},${s})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
   }, true);
-  const grassMat = groundMat(grassTex, .043), rubber = groundMat(rubberTex, .037);
+  const grassMat = groundMat(grassTex, .043), rubber = groundMat(rubberTex, .037), lane = groundMat(rubberTex, .037);
 
   const CX = 42, HALF = 44, R0 = 36.5, X0 = TUNE.startX - 4, half = Math.asin(2 / 8);
   const g1 = 0x6f9a3c, g2 = 0x82ad48, grass = new Batch().rect(-160, 260, -190, 190, 0x64893c);
   for (let x = -40; x < 126; x += 6) grass.rect(x, x + 6, -36, 36, (x / 6 & 1) ? g1 : g2);
   ground(grass.mesh(grassMat, 1.1), -10);
-  const red = new Batch().oval(CX, HALF, R0, R0 + 9.8, 0xc65a3e);
+  const track = new Batch(), red = new Batch().oval(CX, HALF, R0, R0 + 9.8, 0xc65a3e);
   // 助走路。弧の外は芝
-  const blue = 0x3f7fb8, pts = []; for (let i = 0; i <= 24; i++) { const a = lerp(-half, half, i / 24); pts.push([-8 + 8.07 * Math.cos(a), 8.07 * Math.sin(a)]); }
-  for (let i = 0; i < 24; i++) red.quad([[X0, pts[i + 1][1]], pts[i + 1], pts[i], [X0, pts[i][1]]], blue);
-  ground(red.mesh(rubber, .62), -9);
+  const pts = []; for (let i = 0; i <= 24; i++) { const a = lerp(-half, half, i / 24); pts.push([-8 + 8.07 * Math.cos(a), 8.07 * Math.sin(a)]); }
+  for (let i = 0; i < 24; i++) track.quad([[X0, pts[i + 1][1]], pts[i + 1], pts[i], [X0, pts[i][1]]], 0xffffff);
+  const redM = ground(red.mesh(rubber, .62), -9); ground(track.mesh(lane, .62), -8.5);
 
   /* 白線：半径8mの弧。内側のふちが x=0 */
   const L = new Batch(), edge = -8 + 8 * Math.cos(half), flat = new THREE.MeshBasicMaterial({ vertexColors: true, depthWrite: false });
-  for (let i = 0; i <= 8; i++) L.oval(CX, HALF, R0 + i * 1.22, R0 + i * 1.22 + .05, 0xe9e4da);
+  const LL = new Batch(); for (let i = 0; i <= 8; i++) LL.oval(CX, HALF, R0 + i * 1.22, R0 + i * 1.22 + .05, 0xe9e4da);
   L.rect(X0, edge, 1.95, 2, WHITE).rect(X0, edge, -2, -1.95, WHITE).arc(-8, 8, 8.07, -half, half, 40, WHITE);
   L.rect(edge, edge + .07, 2, 2.75, WHITE).rect(edge, edge + .07, -2.75, -2, WHITE);
   const sec = 28.96 / 2 * Math.PI / 180;
   for (const s of [-1, 1]) { const p = (r, o) => [-8 + r * Math.cos(s * sec) - o * Math.sin(s * sec), r * Math.sin(s * sec) + o * Math.cos(s * sec)]; L.quad([p(8.1, .05), p(112, .05), p(112, -.05), p(8.1, -.05)], WHITE); }
   for (let d = 20; d <= 100; d += 10) L.arc(-8, 8 + d - .05, 8 + d + .05, -sec, sec, 24, WHITE);
   for (let d = 1; d < 36; d++) for (const s of [-1, 1]) L.rect(-d - .025, -d + .025, s > 0 ? 1.72 : -1.95, s > 0 ? 1.95 : -1.72, WHITE); // 1mごとの目盛り
-  ground(L.mesh(flat), -8);
+  const lanesM = ground(LL.mesh(flat), -8); ground(L.mesh(flat), -8);
 
   const nums = [20, 30, 40, 50, 60, 70, 80, 90, 100], np = [], nu = [];
   const numTex = canvasTex(1024, 64, g => { g.fillStyle = '#f4f4ee'; g.font = '900 60px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; nums.forEach((n, i) => g.fillText(n, 56 + i * 112, 35, 108)); });
@@ -91,6 +91,7 @@ export function createWorld(canvas, mobile, model) {
   const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(np, 3)); ng.setAttribute('uv', new THREE.Float32BufferAttribute(nu, 2));
   ground(new THREE.Mesh(ng, new THREE.MeshBasicMaterial({ map: numTex, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide })), -7);
 
+  let blades;
   /* 線の先の、立っている芝の葉（近くで映る所だけ） */
   { const p = [], n = [], c = [], k = new THREE.Color(); let i = 0, made = 0; const want = mobile ? 7000 : 12000;
     while (made < want && i++ < want * 3) {
@@ -99,7 +100,7 @@ export function createWorld(canvas, mobile, model) {
       p.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx, h, z + lz); for (let q = 0; q < 3; q++) { n.push(0, 1, 0); k.setHSL(.235 + (made % 7) * .006, .5, (q == 2 ? .17 : .1) + (made % 5) * .008); c.push(k.r, k.g, k.b); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); }
+    blades = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); scene.add(blades); }
 
   /* 観客席。観客は席の絵に描き込むので、重さは変わらない */
   // 座った絵と、手を上げた絵の2枚。手拍子に合わせて入れ替える
@@ -132,13 +133,14 @@ export function createWorld(canvas, mobile, model) {
   for (const [x, z] of [[-54, 66], [138, 66], [-54, -66], [138, -66]]) {
     B.cyl(.35, .7, 40, 0xb4bbbd, x, 20, z); for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) B.box(.5, 1.05, 1.05, 0xfdfdf4, x - Math.sign(x - 42) * .5, 38.5 + i * 1.35, z - 3.4 + j * 1.35); B.box(.4, 6, 9, 0x8d9598, x, 40.5, z);
   }
+  const stadium = new THREE.Group(), stands = B.mesh(mat); stadium.add(stands); scene.add(stadium); const M = new Batch();
   // 助走路わきの目印（線の5m手前ごと）
-  for (const d of [5, 10, 15, 20, 25, 30]) B.add(new THREE.ConeGeometry(.09, .3, 14), d === 5 ? 0xf0532a : 0xf2f0e8, -d, .16, -2.5).box(.24, .02, .24, d === 5 ? 0xc93f1a : 0xd8d6ce, -d, .012, -2.5);
+  for (const d of [5, 10, 15, 20, 25, 30]) M.add(new THREE.ConeGeometry(.09, .3, 14), d === 5 ? 0xf0532a : 0xf2f0e8, -d, .16, -2.5).box(.24, .02, .24, d === 5 ? 0xc93f1a : 0xd8d6ce, -d, .012, -2.5);
   // 助走路のわきの低い板（文字なし）。流れて見えるので速さが伝わる
-  for (let i = 0; i < 15; i++) B.box(2.3, .72, .06, [0xf2f0e8, 0x2a6498, 0xe2562c][i % 3], -40 + i * 2.5, .42, -5.2).box(.06, .8, .3, 0x5b6266, -41.2 + i * 2.5, .4, -5.3);
-  scene.add(B.mesh(mat));
+  for (let i = 0; i < 15; i++) M.box(2.3, .72, .06, [0xf2f0e8, 0x2a6498, 0xe2562c][i % 3], -40 + i * 2.5, .42, -5.2).box(.06, .8, .3, 0x5b6266, -41.2 + i * 2.5, .4, -5.3);
+  scene.add(M.mesh(mat));
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(st.u, 2));
-  const seatMat = new THREE.MeshBasicMaterial({ map: crowdTex[0], side: THREE.DoubleSide, color: 0xd8dcdc }); scene.add(new THREE.Mesh(sg, seatMat));
+  const seatMat = new THREE.MeshBasicMaterial({ map: crowdTex[0], side: THREE.DoubleSide, color: 0xd8dcdc }); stadium.add(new THREE.Mesh(sg, seatMat));
   const crowd = up => { seatMat.map = crowdTex[up ? 1 : 0]; };
 
   /* 影：同じ形を太陽の向きに地面へつぶして描く。影の絵を別に作らないので軽い */
@@ -206,6 +208,7 @@ export function createWorld(canvas, mobile, model) {
     cp2.lerp(a.set(px, py, pz), k); ct2.lerp(bb.set(tx, ty, tz), k); cam2.fov = lerp(cam2.fov, fov, k); cam2.position.copy(cp2); cam2.lookAt(ct2);
   }
   function draw(cam, y, h, W, H) { // y は下からの位置
+    if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 4 - performance.now() * .013 % 8, cam.position.z); rain.updateMatrixWorld(); }
     sky.position.set(cam.position.x, 0, cam.position.z); cam.aspect = W / h; cam.updateProjectionMatrix();
     renderer.setViewport(0, y, W, h); renderer.setScissor(0, y, W, h); renderer.render(scene, cam);
   }
@@ -218,7 +221,7 @@ export function createWorld(canvas, mobile, model) {
     return strips;
   });
   function wind(w, t) {
-    const k = clamp(Math.abs(w) / 3), droop = lerp(.32, .02, Math.sqrt(k));
+    const k = clamp(Math.abs(w) / 3, 0, 1.6), droop = lerp(.32, .02, Math.min(1, Math.sqrt(k)));
     for (const s of vanes) s.forEach((m, i) => { m.rotation.set(0, (i ? 0 : w < 0 ? Math.PI : 0) + Math.sin(t * (4 + 7 * k) - i * 1.1) * (.12 + .16 * k), -droop * (i ? 1 : 1.3)); });
   }
 
@@ -227,14 +230,61 @@ export function createWorld(canvas, mobile, model) {
   const peg = new Batch().add(new THREE.ConeGeometry(.11, .42, 14), 0xffc400, 0, .21, -2.3).add(new THREE.ConeGeometry(.11, .42, 14), 0xffc400, 0, .21, 2.3).mesh(mat); scene.add(peg); peg.visible = false;
   function setMark(x) { mark.visible = peg.visible = x !== null; if (x !== null) mark.position.x = peg.position.x = x; }
 
+  /* ---- 5つの大会の景色。物は最初に全部作っておき、見せるかどうかと色だけを変える ---- */
+  // 校庭：校舎と木
+  const school = new THREE.Group(); {
+    const wall = canvasTex(512, 128, (g, W, H) => { g.fillStyle = '#e6dfcf'; g.fillRect(0, 0, W, H);
+      for (let r = 0; r < 3; r++) { g.fillStyle = '#c9c0ad'; g.fillRect(0, r * 42 + 38, W, 5); for (let i = 0; i < 20; i++) { const x = 8 + i * 25.2; g.fillStyle = '#7f8f98'; g.fillRect(x, r * 42 + 9, 19, 24); g.fillStyle = (i * 5 + r * 3) % 7 < 3 ? '#a9c0cc' : '#5e7684'; g.fillRect(x + 1.5, r * 42 + 10.5, 7.5, 21); g.fillRect(x + 10.5, r * 42 + 10.5, 7, 21); } } });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(92, 15), new THREE.MeshBasicMaterial({ map: wall, color: 0xdedede })); b.position.set(28, 7.5, -58); school.add(b);
+    const T = new Batch().box(92, 15, 12, 0xd6cfbf, 28, 7.45, -64.1).box(94, .7, 14, 0x9c9688, 28, 15.2, -64).box(9, 4, 9, 0xd6cfbf, 30, 17, -64).box(8, 4.6, 3, 0xbdb4a2, 28, 2.3, -56.6), r = random(5);
+    const tree = (x, z, h) => { T.cyl(.22, .34, h * .5, 0x6b4a30, x, h * .25, z); for (let i = 0; i < 4; i++) T.ball(h * (.2 + r() * .1), 1, .9, 1, [0x4d7a35, 0x5b8a3c, 0x416b30][i % 3], x + (r() - .5) * h * .3, h * (.5 + i * .11), z + (r() - .5) * h * .3); };
+    for (let i = 0; i < 9; i++) tree(-38 + i * 5.2 + r() * 2 + (i > 3 ? 62 : 0), -46 - r() * 4, 6 + r() * 3); for (let i = 0; i < 12; i++) tree(134 + r() * 8, -48 + i * 8.5, 7 + r() * 4);
+    for (let i = 0; i < 40; i++) T.cyl(.04, .04, 2.2, 0x7f9a86, -45 + i * 4.4, 1.1, -43); for (const y of [.5, 1.2, 2.1]) T.box(174, .04, .04, 0x7f9a86, 42, y, -43);
+    school.add(T.mesh(mat)); scene.add(school); }
+  // 海辺：砂浜、海、灯台
+  const shore = new THREE.Group(); {
+    const seaMat = groundMat(rubberTex, .021), sandMat = groundMat(rubberTex, .05);
+    const S = new Batch().rect(-160, 400, -400, -48, 0xe0cb98).rect(128, 400, -48, 400, 0xe0cb98).mesh(sandMat, 2.2), W = new Batch().rect(-160, 400, -400, -62, 0x2f7f9e).rect(142, 400, -62, 400, 0x2f7f9e).mesh(seaMat, 7), F = new Batch().rect(-160, 142, -63, -61.6, 0xf2f7f6).rect(141.4, 143, -62, 400, 0xf2f7f6).rect(-160, 160, -70, -69.4, 0xb9d9df).rect(150, 150.8, -80, 400, 0xb9d9df).mesh(flat);
+    [S, W, F].forEach((m, i) => { m.renderOrder = -9.8 + i * .1; m.frustumCulled = false; shore.add(m); });
+    const T = new Batch().cyl(1.5, 2.3, 17, 0xf4f1e8, 172, 8.5, -58).cyl(1.75, 1.95, 3.4, 0xd4442c, 172, 8, -58).cyl(1.9, 1.9, .5, 0x4a5560, 172, 17.2, -58).cyl(1.1, 1.1, 2.2, 0xf9efb0, 172, 18.5, -58).add(new THREE.ConeGeometry(1.6, 1.6, 14), 0xd4442c, 172, 20.4, -58).ball(9, 1.6, .28, 1, 0x8b8a80, 172, 0, -58), r = random(9);
+    for (let i = 0; i < 14; i++) T.ball(1.2 + r() * 1.5, 1.4, .6, 1, 0x8d8f8c, 120 + i * 2.4, .1, -61 - r() * 3); // 波消しの岩
+    for (const [x, z, k] of [[60, -120, 1], [105, -165, 1.3], [215, -30, 1.4]]) T.box(9 * k, 1.4 * k, 2.6 * k, 0xf4f4ee, x, .7 * k, z).box(3 * k, 1.6 * k, 1.8 * k, 0x3b6f94, x - k, 2.1 * k, z); // 沖の船
+    shore.add(T.mesh(mat)); scene.add(shore); }
+  // 雨
+  const rain = (() => { const n = mobile ? 260 : 420, r = random(3), p = [], c = [];
+    for (let i = 0; i < n; i++) { const a = r() * 6.28, d = 1.2 + r() * 9, x = Math.cos(a) * d, z = Math.sin(a) * d, y = r() * 8; for (const o of [0, 8]) p.push(x, y + o, z, x + .03, y + o + .3 + d * .03, z); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xdbe6ee, transparent: true, opacity: .42, depthWrite: false, fog: false })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m; })();
+  // 夜：照明塔のまぶしい光
+  const lamps = new THREE.Group(); {
+    const glow = canvasTex(128, 128, g => { const k = g.createRadialGradient(64, 64, 2, 64, 64, 64); k.addColorStop(0, 'rgba(255,255,245,1)'); k.addColorStop(.14, 'rgba(235,242,255,.75)'); k.addColorStop(.4, 'rgba(150,185,255,.2)'); k.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128); });
+    const m = new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+    for (const [x, z] of [[-54, 66], [138, 66], [-54, -66], [138, -66]]) { const q = new THREE.Sprite(m); q.position.set(x - Math.sign(x - 42) * 1.5, 40.5, z); q.scale.setScalar(34); lamps.add(q); } scene.add(lamps); }
+  // 空の色、地平の色、霧の近さと遠さ、空の光、太陽、芝、助走路、客席、影の濃さ
+  const MOOD = [
+    { sky: [1.02, .98, .92], back: 0xa08d66, fog: 0xdcd8cc, near: 60, far: 420, hemi: 1.6, sun: 3, sunC: 0xffeccb, grass: [3.3, 1.02, 3.1], lane: 0xbb9364, seat: 0xd8dcdc, shade: .42 },
+    { sky: [1, 1, 1], back: 0x6b8a58, fog: 0xcddde4, near: 60, far: 420, hemi: 1.55, sun: 3, sunC: 0xfff1d6, grass: [1, 1, 1], lane: 0x3f7fb8, seat: 0xd8dcdc, shade: .46 },
+    { sky: [.4, .43, .47], back: 0x4c5a4a, fog: 0x8d989f, near: 14, far: 210, hemi: 1.5, sun: .9, sunC: 0xdfe8f0, grass: [.52, .56, .62], lane: 0x2b567c, seat: 0x868e94, shade: .16 },
+    { sky: [.92, 1.05, 1.08], back: 0x2f7f9e, fog: 0xd4ecf2, near: 90, far: 520, hemi: 1.75, sun: 3.3, sunC: 0xfff6e0, grass: [1.05, 1.08, .95], lane: 0xc4573a, seat: 0xd8dcdc, shade: .48 },
+    { sky: [.016, .028, .085], back: 0x0c160f, fog: 0x0d1830, near: 50, far: 330, hemi: .95, sun: 2.7, sunC: 0xe9f0ff, grass: [.4, .46, .5], lane: 0x2b5c92, seat: 0x6a7288, shade: .5 }
+  ];
+  function meet(i) {
+    const m = MOOD[i], town = i === 1 || i === 2 || i === 4;
+    stadium.visible = town; redM.visible = lanesM.visible = i > 0; blades.visible = i > 0; school.visible = i === 0; shore.visible = i === 3; rain.visible = i === 2; lamps.visible = i === 4;
+    sky.material.color.setRGB(...m.sky); scene.background.set(m.back); scene.fog.color.set(m.fog); scene.fog.near = m.near; scene.fog.far = m.far;
+    hemi.intensity = m.hemi; sun.intensity = m.sun; sun.color.set(m.sunC); grassMat.color.setRGB(...m.grass); blades.material.color.setRGB(...m.grass); lane.color.set(m.lane);
+    rubber.color.setScalar(i === 4 ? .5 : i === 2 ? .6 : 1); flat.color.setScalar(i === 4 ? .82 : i === 2 ? .8 : 1); seatMat.color.set(m.seat); shMat.opacity = m.shade;
+  }
+  meet(1);
+
   /* 挑む相手の記録：芝生に刺さった槍と、その距離の線 */
   let rival = null;
-  function setRival(d) {
+  function setRival(d, spear = true) { // spear: false なら線だけ（大会の通過の線）
     if (rival) { for (const m of rival.children) m.geometry.dispose(); scene.remove(rival); rival = null; }
     if (!d) return;
     rival = new THREE.Group(); const line = new Batch().arc(-8, 8 + d - .07, 8 + d + .07, -.2, .2, 24, 0xffd21f).mesh(flat); line.renderOrder = -7; line.position.y = .004;
     const s = new Batch().cyl(.03, .02, 2.3, 0xd63f16, d - .86, .72, .8, 0, 0, .87).box(.62, .36, .012, 0xffd21f, d - 1.5, 1.74, .8).box(.02, .5, .02, 0x14283c, d - 1.8, 1.67, .8).mesh(mat);
-    rival.add(line, s); scene.add(rival);
+    rival.add(line); if (spear) rival.add(s); else s.geometry.dispose(); scene.add(rival);
   }
 
   /* つま先の写真：つま先と線が両方入る横からの1枚を撮り、絵として返す */
@@ -250,7 +300,7 @@ export function createWorld(canvas, mobile, model) {
   }
 
   return {
-    lookSpear, wind, setMark, setRival, crowd, photo,
+    lookSpear, wind, setMark, setRival, crowd, photo, meet,
     pose, streaks, placeSpear, setSkid, setFlag, look, resize, renderer,
     /** split: 上半分（槍）が占める割合。0なら全画面 */
     render(split = 0) {

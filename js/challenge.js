@@ -1,15 +1,15 @@
 // 挑戦状：記録をリンクに入れて送り、受け取った人が同じ風でその記録に挑む。送る絵もここで作る。
-const KEY = 'c', LIMIT = { d: 12000, g: 5000, w: 30 }; // 距離とすき間は cm、風は 0.1 m/s 単位
+const KEY = 'c', LIMIT = { d: 12000, g: 5000, w: 60, m: 4 }; // 距離とすき間は cm、風は 0.1 m/s 単位
 
 /** 記録 → リンクの文字 */
-export const encode = r => [Math.round(r.distance * 100), r.gapCm, Math.round(r.wind * 10)].join('_');
+export const encode = r => [Math.round(r.distance * 100), r.gapCm, Math.round(r.wind * 10), r.meet, ...(r.day ? [r.day] : [])].join('_');
 /** リンクの ?c= → 挑む記録。おかしな値なら null（ふつうに遊べる） */
 export function decode(search) {
-  const m = /^(\d{1,5})_(\d{1,4})_(-?\d{1,2})$/.exec(new URLSearchParams(search).get(KEY) || '');
+  const m = /^(\d{1,5})_(\d{1,4})_(-?\d{1,2})(?:_(\d))?(?:_(\d{6}))?$/.exec(new URLSearchParams(search).get(KEY) || '');
   if (!m) return null;
-  const [d, g, w] = m.slice(1).map(Number);
-  if (d < 1 || d > LIMIT.d || g < 1 || g > LIMIT.g || Math.abs(w) > LIMIT.w) return null;
-  return { distance: d / 100, gapCm: g, wind: w / 10 };
+  const [d, g, w, i] = m.slice(1, 4).concat(m[4] ?? 1).map(Number); // 大会のない古いリンクは市の競技場
+  if (d < 1 || d > LIMIT.d || g < 1 || g > LIMIT.g || Math.abs(w) > LIMIT.w || i > LIMIT.m) return null;
+  return { distance: d / 100, gapCm: g, wind: w / 10, meet: i, ...(m[5] ? { day: m[5] } : {}) };
 }
 export const link = (base, r) => r ? `${base}?${KEY}=${encode(r)}` : base;
 

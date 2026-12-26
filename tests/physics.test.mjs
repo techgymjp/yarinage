@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFlick } from '../js/flick.js';
 import { encode, decode, link } from '../js/challenge.js';
+import { MEETS, tuneOf, dailyOf, dayKey, windOf, progress, record, useDaily, todays } from '../js/meets.js';
 import { strings, LANGS } from '../js/i18n.js';
 import { runAt, slideAt, slideDistance, flight, spearAt, judge, TUNE } from '../js/physics.js';
 
@@ -78,8 +79,25 @@ test('線まで10cm以内で止まり、記録があるときだけ紙一重', (
   assert.ok(judge(-d - .095, 6).near && !judge(-d - .11, 6).near && !judge(-d + .01, 6).near && !judge(-d - .05, 6, 12).near);
 });
 test('挑戦状のリンクは記録と風をそのまま運び、おかしな値は無視する', () => {
-  for (const w of [-3, -.4, .3, 2.7]) { const r = { distance: 72.35, gapCm: 3, wind: w }; assert.deepEqual(decode('?' + link('https://x/', r).split('?')[1]), r); }
-  for (const c of ['', 'a_b_c', '99999_3_0', '0_3_0', '7235_3_99', '7235_0_1', '7235_3', '<b>_1_1']) assert.equal(decode('?c=' + encodeURIComponent(c)), null);
+  for (const w of [-3, -.4, .3, 2.7]) { const r = { distance: 72.35, gapCm: 3, wind: w, meet: 2, ...(w > 0 ? { day: '261227' } : {}) }; assert.deepEqual(decode('?' + link('https://x/', r).split('?')[1]), r); }
+  for (const c of ['', 'a_b_c', '99999_3_0', '0_3_0', '7235_3_99', '7235_0_1', '7235_3_1_7', '7235_3', '<b>_1_1']) assert.equal(decode('?c=' + encodeURIComponent(c)), null);
   const best = Math.max(...[30, 34, 38, 42].map(a => judge(-1, TUNE.topSpeed, a, TUNE.windMax).distance)); assert.ok(best < 120, String(best));
 });
 test('全言語に文言がそろっている', () => { assert.equal(LANGS.length, 20); for (const l of LANGS) for (const [k, v] of Object.entries(strings[l])) assert.ok(v, `${l}.${k}`); for (const l of LANGS) assert.ok(strings[l].behind.includes('{n}')); });
+
+test('大会：滑りやすさは倍率どおりで、通過の線はどの大会でも届く', () => {
+  for (const [i, m] of MEETS.entries()) {
+    const k = tuneOf(i); assert.ok(Math.abs(slideDistance(6, .5, k) / slideDistance(6, .5) - m.slip) < 1e-9);
+    let best = 0; for (let t = 2; t < 9; t += .02) { const p = runAt(t, k); if (p.x < 0) { const r = judge(p.x, p.v, 34, -m.wind, 1, k); if (r.ok) best = Math.max(best, r.distance); } }
+    assert.ok(best > m.bar, `${i}: ${best}`); if (i) assert.ok(m.bar > MEETS[i - 1].bar);
+    for (const a of [0, .3, .7, .999]) for (const b of [0, .999]) assert.ok(Math.abs(windOf(i, a, b)) <= m.wind && windOf(i, a, b) !== 0);
+  }
+});
+test('今日の1投：同じ日なら同じ条件で、大会はひととおり出る', () => {
+  assert.deepEqual(dailyOf('261227'), dailyOf('261227'));
+  const seen = new Set(), c = []; for (let i = 0; i < 365; i++) { const d = dailyOf(dayKey(new Date(2027, 0, 1 + i))); seen.add(d.meet); c[d.meet] = (c[d.meet] || 0) + 1; } assert.equal(seen.size, 5); assert.ok(Math.min(...c) > 40, c.join());
+});
+test('連続日数と、大会の進み方', () => {
+  assert.equal(useDaily({}, new Date(2026, 11, 30)), 1); assert.equal(useDaily({}, new Date(2026, 11, 31)), 2); assert.equal(useDaily({}, new Date(2027, 0, 1)), 3); assert.ok(todays('270101') && !todays('270102')); assert.equal(useDaily({}, new Date(2027, 0, 5)), 1);
+  assert.equal(progress().open, 1); record(0, 44.99); assert.equal(progress().open, 1); record(0, 45); assert.equal(progress().open, 2); record(0, 30); assert.equal(progress().best[0], 45);
+});

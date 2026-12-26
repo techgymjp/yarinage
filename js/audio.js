@@ -46,6 +46,9 @@ export async function loadAudio() {
     const voices = Array.from({ length: 12 }, () => [105 + Math.random() * 130, Math.random()]);
     make('groan', 1.3, (t, n, s, r) => { let v = 0; for (const [f, p] of voices) v += ((f * (t - .13 * t * t) + p) % 1) - .5; return band(s, v * .3 + n * .12, 620 - 170 * t, 2, r) * .5 * Math.min(1, t / .12) * Math.exp(-Math.max(0, t - .35) * 3.2); });
     make('gold', 1.5, t => { let v = 0; [784, 988, 1175, 1568, 2349].forEach((f, i) => { const u = t - i * .075; if (u > 0) v += (tone(f, u) + .4 * tone(f * 2.01, u)) * Math.exp(-u * 4.2); }); return v * .15; });
+    // 大会ごとの環境音：雨、波
+    make('rain', 3, (t, n, s, r) => band(s, n, 3200, .7, r) * .3 + (Math.random() < .0025 ? n * .4 : 0));
+    make('waves', 6, (t, n, s, r) => band(s, n, 520 + 500 * Math.sin(Math.PI * t / 6) ** 2, .7, r) * .5 * Math.sin(Math.PI * t / 6) ** 2);
     make('air', 2, (t, n, s, r) => band(s, n, 620, .8, r) * .5);
     make('tap', .06, t => tone(520, t) * .25 * Math.exp(-t * 60));
   } catch { ctx = null; return; }
@@ -64,6 +67,15 @@ export function mix(low, drums, lead, fade = .25, rate = 1) {
 }
 /** 画面を離れたら全部止め、戻ったら続きから鳴らす */
 export function sleep(on) { if (!ctx) return; if (on) ctx.suspend().catch(() => {}); else if (players || air) ctx.resume().catch(() => {}); }
+
+let amb = null, ambName = '';
+/** 環境音。'' で止める */
+export function ambience(name) {
+  if (!ctx || name === ambName || (name && ctx.state !== 'running')) return;
+  if (amb) { const { s, g } = amb; g.gain.setTargetAtTime(0, ctx.currentTime, .15); s.stop(ctx.currentTime + 1); amb = null; }
+  ambName = name; if (!name) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[name]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(.5, ctx.currentTime, .4); s.connect(g).connect(master); s.start(); amb = { s, g };
+}
 
 let air = null;
 /** 風の音。k は 0〜1 */

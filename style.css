@@ -129,3 +129,15 @@ button.send { background: #ffd21f; font-size: 20px; min-height: 58px; }
 .low { justify-content: flex-start; touch-action: pan-y; }
 .low .card { margin-top: auto; }
 @media (max-height: 620px) { #resultScreen .photo { height: 12vh; } #resultScreen .mark { font-size: 36px; } #rList { line-height: 1.35; } #resultScreen button { min-height: 46px; } }
+
+/* 大会を選ぶ画面 */
+#meetList { counter-reset: m; display: grid; gap: 10px; }
+#meetList button { counter-increment: m; position: relative; display: flex; flex-wrap: wrap; gap: 1px 10px; align-items: baseline; align-content: center; padding: 11px 16px; padding-inline-start: 58px; background: #e8eef2; text-align: start; min-height: 72px; }
+#meetList button::before { content: counter(m); position: absolute; inset-inline-start: 13px; top: 50%; width: 34px; height: 34px; margin-top: -17px; display: grid; place-items: center; border-radius: 50%; background: var(--track); color: #fff; font-size: 19px; }
+#meetList b { flex: 1 0 60%; font-size: 18px; font-weight: 900; } #meetList span { flex: 1 1 50%; font-size: 14px; }
+#meetList i { font-style: normal; font-size: 14px; text-align: end; font-variant-numeric: tabular-nums; } #meetList .mine { order: 1; color: var(--track); font-size: 17px; } #meetList span { order: 2; } #meetList .bar { order: 3; }
+#meetList .now { background: #ffe9a3; } #meetList .now::before { background: var(--hot); }
+#meetList .done::before { content: '✓'; background: #2c8a40; }
+#meetList button:disabled { opacity: .5; }
+#rDay { margin: -4px 0 12px; font-size: 17px; }
+.pair:has(#again[hidden]) { grid-template-columns: 1fr; }
