@@ -285,8 +285,8 @@ addEventListener('resize', () => {
 /* ---- 読み込み：音と3Dの準備がすべて終わってから「はじめる」を押せるようにする ---- */
 (async () => {
   try {
-    const [{ createWorld }] = await Promise.all([import('./scene.js'), snd.loadAudio()]);
-    const w = createWorld($('view'), mobile);
+    const [{ createWorld }, model] = await Promise.all([import('./scene.js'), import('./figure.js').then(m => m.loadModel()), snd.loadAudio()]);
+    const w = createWorld($('view'), mobile, model);
     world = w; drawIdle(false); drawIdle(true); // 1度描いて、走り出しの引っかかりをなくす
     $('view').addEventListener('webglcontextlost', () => location.reload());
     $('start').dataset.t = 'start'; $('start').textContent = t.start; $('start').disabled = false; state = 'title';

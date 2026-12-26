@@ -44,15 +44,6 @@ export function surf(nu, nv, f, col, uvScale = [1, 1]) {
   }
   return g;
 }
-/** 縦に積んだ断面から作る。rows=[高さ, 前の半径, 後ろの半径, 横の半径, 前後のずれ] */
-export function body(rows, nu, nv, col, dent) {
-  const c = curve(rows), y0 = rows[0][0], y1 = rows[rows.length - 1][0];
-  return surf(nu, nv, (u, v) => {
-    const y = lerp(y0, y1, u), [f, b, s, o] = c(y), q = Math.cos(v), p = [q * Math.max(0, q > 0 ? f : b) + o, y, Math.sin(v) * Math.max(0, s)];
-    return dent ? dent(p) : p;
-  }, col);
-}
-
 /** 部品を1つのメッシュにまとめる */
 export class Batch {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
@@ -91,52 +82,6 @@ export class Batch {
     return g;
   }
   mesh(mat, uvSize) { return new THREE.Mesh(this.geometry(uvSize), mat); }
-}
-
-/** 関節で切れ目なく曲がる腕・脚。毎コマ、骨の位置から表面を作り直す（1本あたり数百点） */
-export class Limb {
-  /** relief(s, 角度) は筋肉やしわの起伏（半径への倍率） */
-  constructor(rows, s0, s1, nu, nv, col, mat, relief) {
-    this.s = []; this.r = []; this.nv = nv; this.nu = nu; const c = curve(rows), n = (nu + 1) * (nv + 1), cs = [], k = new THREE.Color(), idx = [], w = nv + 1;
-    for (let i = 0; i <= nu; i++) { const s = lerp(s0, s1, i / nu); this.s.push(s); this.r.push(c(s)); for (let j = 0; j <= nv; j++) { k.set(col(s, j / nv * TAU)); cs.push(k.r, k.g, k.b); } }
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
-    this.q = []; for (const s of this.s) for (let j = 0; j <= nv; j++) this.q.push(relief ? relief(s, j / nv * TAU) : 1);
-    this.g = new THREE.BufferGeometry(); this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3);
-    for (const [name, a] of [['position', this.P], ['normal', this.N]]) { const b = new THREE.BufferAttribute(a, 3); b.setUsage(THREE.DynamicDrawUsage); this.g.setAttribute(name, b); }
-    this.g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); this.g.setIndex(idx);
-    this.mesh = new THREE.Mesh(this.g, mat); this.mesh.frustumCulled = false;
-  }
-  /** a 付け根, k 関節, b 先（[x,y,z]）、n 曲がる面に垂直な向き */
-  set(a, k, b, n) {
-    const q = [0, 0, 0], d = [0, 0, 0]; let o = 0;
-    for (let i = 0; i <= this.nu; i++) {
-      const s = this.s[i], [rf, rb, rs] = this.r[i], h = .24, m = clamp((s - (1 - h)) / (2 * h));
-      for (let j = 0; j < 3; j++) {
-        const A = k[j] - a[j], B = b[j] - k[j];
-        if (m <= 0) q[j] = a[j] + A * s; else if (m >= 1) q[j] = k[j] + B * (s - 1);
-        else q[j] = k[j] - A * h * (1 - m) ** 2 + B * h * m * m;
-        d[j] = lerp(A, B, m);
-      }
-      const dl = Math.hypot(...d) || 1, dx = d[0] / dl, dy = d[1] / dl, dz = d[2] / dl;
-      let X = n[1] * dz - n[2] * dy, Y = n[2] * dx - n[0] * dz, Z = n[0] * dy - n[1] * dx; const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l;
-      const U = Y * dz - Z * dy, V = Z * dx - X * dz, W = X * dy - Y * dx;
-      for (let j = 0; j <= this.nv; j++) {
-        const v = j / this.nv * TAU, c = Math.cos(v), e = Math.sin(v), z = this.q[i * (this.nv + 1) + j], r = (c > 0 ? rf : rb) * z, y = rs * z;
-        this.P[o] = q[0] + X * c * r + U * e * y; this.P[o + 1] = q[1] + Y * c * r + V * e * y; this.P[o + 2] = q[2] + Z * c * r + W * e * y; o += 3;
-      }
-    }
-    this.normals();
-  }
-  normals() { // となりの点との差から面の向きを出す。起伏にも光が正しく当たる
-    const { P, N, nu, nv } = this, w = nv + 1;
-    for (let i = 0; i <= nu; i++) for (let j = 0; j < nv; j++) {
-      const a = (Math.max(0, i - 1) * w + j) * 3, b = (Math.min(nu, i + 1) * w + j) * 3, c = (i * w + (j + nv - 1) % nv) * 3, d = (i * w + j + 1) * 3, o = (i * w + j) * 3;
-      const ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[d] - P[c], by = P[d + 1] - P[c + 1], bz = P[d + 2] - P[c + 2];
-      let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
-      N[o] = x; N[o + 1] = y; N[o + 2] = z; if (!j) { N[o + nv * 3] = x; N[o + nv * 3 + 1] = y; N[o + nv * 3 + 2] = z; }
-    }
-    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
-  }
 }
 
 /** 2本の骨で a から b へ届く関節の位置。pole の向きへ曲がる */

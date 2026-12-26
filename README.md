@@ -11,12 +11,16 @@
 | `js/flick.js` | フリックの向き・速さ・長さから、角度と強さを決める |
 | `js/main.js` | 操作、1投の流れ、結果、シェア |
 | `js/scene.js` | 競技場、槍、影、カメラ |
-| `js/athlete.js` | 選手と審判の体、動き |
+| `js/athlete.js` | 選手と審判の動き、靴、旗 |
+| `js/figure.js` | 人体モデルの読み込みと、骨に合わせた変形 |
+| `assets/` | 人体モデルと肌・服・髪の絵（`tools/build_athlete.py` で作成） |
 | `js/geo.js` | 曲面や質感を作る道具 |
 | `js/audio.js` | 効果音（読み込み中にすべて作る） |
 | `js/music.js` | BGM（オリジナル曲。読み込み中に作る） |
 | `js/i18n.js` | 20言語の文言 |
 | `vendor/` | three.js 0.185.0（MIT） |
+
+人体モデルのもと：[MakeHuman](http://www.makehumancommunity.org) の人体データ（CC0 1.0。npm の `ara3d-data` 1.4.0 に収録のもの）。服と番号札は自作で、実在の選手や団体とは関係ありません。
 
 手元で動かす：`python3 -m http.server` → http://localhost:8000/
 計算の確認：`node --test tests/*.mjs`

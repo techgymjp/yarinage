@@ -29,7 +29,7 @@ function skyTexture() {
   });
 }
 
-export function createWorld(canvas, mobile) {
+export function createWorld(canvas, mobile, model) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.75;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, .5, .08, 420);
@@ -142,10 +142,10 @@ export function createWorld(canvas, mobile) {
   /* 影：同じ形を太陽の向きに地面へつぶして描く。影の絵を別に作らないので軽い */
   const shMat = new THREE.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: .46, depthWrite: false, side: THREE.DoubleSide, fog: false, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp });
   const squash = new THREE.Matrix4().set(1, -SUN[0] / SUN[1], 0, 0, 0, 0, 0, 0, 0, -SUN[2] / SUN[1], 1, 0, 0, 0, 0, 1), shadows = [];
-  const shadowOf = src => { const m = new THREE.Mesh(src.geometry, shMat); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; ground(m, -5); shadows.push([m, src]); };
+  const shadowOf = src => { if (src.geometry === model.geo.eyes) return; const m = src.isSkinnedMesh ? new THREE.SkinnedMesh(src.geometry, shMat) : new THREE.Mesh(src.geometry, shMat); if (src.isSkinnedMesh) { m.bindMode = src.bindMode; m.bind(src.skeleton, src.bindMatrix); m.frustumCulled = false; } m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; ground(m, -5); shadows.push([m, src]); };
 
-  const poseBody = createAthlete(scene, mat, shadowOf);
-  const judge = createJudge(scene, mat, shadowOf), armRed = judge.arm(0xd4142a, .185), armWhite = judge.arm(0xf6f6f2, -.185);
+  const poseBody = createAthlete(scene, mat, shadowOf, model);
+  const raise = createJudge(scene, mat, shadowOf, model); let raised = '';
 
   /* 槍（長さ2.6m、原点は握り） */
   const Q = -Math.PI / 2, spear = new Batch()
@@ -171,8 +171,7 @@ export function createWorld(canvas, mobile) {
   function placeSpear(tipX, tipY, pitch, shake = 0) { const a = pitch + shake; sp.position.set(tipX - Math.cos(a) * TIP, tipY - Math.sin(a) * TIP, .2); sp.rotation.set(0, 0, a); }
   function setSkid(x0, x1) { skid.visible = x1 > x0 + .01; if (skid.visible) { skid.position.set(x0 - .12, 0, .06); skid.scale.x = x1 - x0; } }
   function setFlag(kind, k) { // kind: null | 'red' | 'white'
-    armRed.rotation.x = kind === 'red' ? lerp(3.02, .06, ease(k)) : 3.02; armWhite.rotation.x = kind === 'white' ? lerp(-3.02, -.06, ease(k)) : -3.02;
-    armRed.scale.x = kind === 'red' ? 1 : .2; armWhite.scale.x = kind === 'white' ? 1 : .2; // 上げない旗は巻いておく
+    const up = [kind === 'red' ? ease(k) : 0, kind === 'white' ? ease(k) : 0]; if (raised !== (raised = up.join())) raise(up);
   }
 
   /* 風の筋：速いときだけ、カメラのまわりをうっすら流れる */
