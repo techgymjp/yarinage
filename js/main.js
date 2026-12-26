@@ -215,8 +215,9 @@ function doFlag(dt) {
   wall += dt; clock += dt;
   poseShot(shot.stopX, 0, Math.max(0, 1 - clock / .7)); flySpear(dt);
   world.setFlag(shot.foul ? 'red' : 'white', (clock - .25) / .25);
+  const side = Math.max(-3, Math.min(.5, shot.stopX)) * .6; // 選手と審判の両方が入るように寄せる
   if (clock < .4) toeCam(shot.stopX, 0, 1 - Math.exp(-dt * 10)); // 止まったつま先を一拍見せる
-  else if (split) world.look(-2.6, 1.5, 4.1, .8, 1.32, -1.4, 40, 1 - Math.exp(-dt * 11));
+  else if (split) world.look(-2.6 + side, 1.5, 4.1, .8 + side, 1.32, -1.4, 40, 1 - Math.exp(-dt * 11));
   else world.look(-2.7, 1.55, 3.9, .5, 1.15, -1.4, 54, 1 - Math.exp(-dt * 11));
   if (clock > 1.2 && (shot.foul || wall > shot.flight.time + (shot.flat ? 1.3 : 1))) finish();
 }
