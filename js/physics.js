@@ -18,6 +18,7 @@ export const TUNE = {
   windMax: 3,         // 風の強さの上限 (m/s)。追い風がプラス
   windGain: 0.018,    // 風1m/sごとの飛距離の増減
   windTilt: 0.002,    // 角度が高いほど風の影響が大きい
+  nearCm: 10,         // 線までこの距離（cm）以内で止まれば「紙一重」
   releaseHeight: 1.9,
   carry: 0.97,        // 空気抵抗などをまとめた係数
   slowMotion: 0.45,   // 滑っている間の時間の進み方
@@ -70,5 +71,6 @@ export function judge(x, v, deg = 34, wind = 0, power = 1, k = TUNE) {
   // 0.2cm を「0cm」と見せないよう切り上げる。距離は競技と同じく1cm未満を切り捨てる
   const gapCm = Math.max(1, Math.ceil(Math.abs(stopX) * 100 - 1e-9));
   const distance = Math.max(0, Math.floor((x + f.range) * 100 + 1e-9)) / 100;
-  return { stopX, foul, flat: f.flat, ok: !foul && !f.flat, gapCm, distance, flight: f };
+  const ok = !foul && !f.flat;
+  return { stopX, foul, flat: f.flat, ok, near: ok && gapCm <= k.nearCm, gapCm, distance, flight: f };
 }

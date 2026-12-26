@@ -39,6 +39,13 @@ export async function loadAudio() {
     make('good', .7, t => (tone(660, t) * Math.exp(-t * 6) + (t > .13 ? tone(990, t) * Math.exp(-(t - .13) * 5) : 0)) * .28);
     make('foul', .6, t => (Math.sign(tone(174, t)) * .13 + tone(174, t) * .2 + tone(130, t) * .22) * Math.exp(-t * 3.5));
     make('heart', .42, t => (tone(58 - 30 * t, t) * Math.exp(-t * 20) + (t > .16 ? tone(50 - 24 * (t - .16), t - .16) * Math.exp(-(t - .16) * 22) * .75 : 0)) * 1.1);
+    // 観客：手拍子、歓声、ため息
+    const hits = Array.from({ length: 30 }, () => [.004 + (Math.random() + Math.random()) * .045, .4 + Math.random() * .6]);
+    make('clap', .3, (t, n, s, r) => { let e = 0; for (const [a, v] of hits) if (t > a) e += v * Math.exp(-(t - a) * 110); return band(s, n, 1500, 1.4, r) * Math.min(1.6, e * .3); });
+    make('cheer', 2.6, (t, n, s, r) => { s.lp += (Math.abs(Math.sin(t * 23) * Math.sin(t * 37 + 1)) - s.lp) * .002; return (band(s, n, 1050 + 250 * Math.sin(t * 5), 1.6, r) * (.35 + .5 * s.lp) + (Math.random() < .004 ? n * .35 : 0)) * Math.min(1, t / .16) * Math.exp(-Math.max(0, t - .9) * 1.5); });
+    const voices = Array.from({ length: 12 }, () => [105 + Math.random() * 130, Math.random()]);
+    make('groan', 1.3, (t, n, s, r) => { let v = 0; for (const [f, p] of voices) v += ((f * (t - .13 * t * t) + p) % 1) - .5; return band(s, v * .3 + n * .12, 620 - 170 * t, 2, r) * .5 * Math.min(1, t / .12) * Math.exp(-Math.max(0, t - .35) * 3.2); });
+    make('gold', 1.5, t => { let v = 0; [784, 988, 1175, 1568, 2349].forEach((f, i) => { const u = t - i * .075; if (u > 0) v += (tone(f, u) + .4 * tone(f * 2.01, u)) * Math.exp(-u * 4.2); }); return v * .15; });
     make('air', 2, (t, n, s, r) => band(s, n, 620, .8, r) * .5);
     make('tap', .06, t => tone(520, t) * .25 * Math.exp(-t * 60));
   } catch { ctx = null; return; }

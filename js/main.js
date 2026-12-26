@@ -1,6 +1,7 @@
 import { TUNE, runAt, slideAt, spearAt, judge } from './physics.js';
 import { readFlick } from './flick.js';
 import { strings, LANGS, GAME_URL, detect, isRtl, ltr } from './i18n.js';
+import { decode, link, drawCard } from './challenge.js';
 import * as snd from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -8,6 +9,7 @@ const mobile = matchMedia('(hover: none), (pointer: coarse)').matches;
 const metres = d => ltr(d.toFixed(2) + 'm');
 const cm = n => ltr(n >= 100 ? (n / 100).toFixed(2) + 'm' : n + 'cm');
 let lang = detect(), t = strings[lang], world = null;
+let rival = decode(location.search), card = null; // 挑まれている記録と、送る絵
 
 /* ---- 文言 ---- */
 function applyLang(l) {
@@ -16,6 +18,7 @@ function applyLang(l) {
   document.title = t.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t[e.dataset.t];
   for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', t[e.dataset.label]);
+  $('dare').hidden = !rival; if (rival) { $('dareMain').textContent = metres(rival.distance); $('dareGap').textContent = gapText(rival); }
   if (!world) $('start').textContent = t.loading;
 }
 $('lang').append(...LANGS.map(l => new Option(strings[l].name, l)));
@@ -37,7 +40,7 @@ function show(id, focus) {
 let state = 'title', throws = [], raf = 0, last = 0;
 let t0 = 0, phase = 0, stepN = 0, shot = null, clock = 0, wall = 0, pressed = null;
 let angle = TUNE.weakAngle, wind = 0, trail = [], lastMark = null, split = 0;
-let slow = 0, frames = 0, beat = 0;
+let slow = 0, frames = 0, beat = 0, clapAt = -1e9;
 
 const still = { x: TUNE.startX, phase: 0, v: 0, brace: 0, wobble: 0, throwK: 0, held: true, time: 0, tilt: 30 };
 const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
@@ -57,7 +60,9 @@ function drawIdle(title) {
   } else { world.pose({ ...still, tilt: angle }); runCam(TUNE.startX, 0); }
   world.render();
 }
-function goTitle() { state = 'title'; stop(); calm(); show('titleScreen', 'start'); drawIdle(true); }
+function goTitle() {
+  if (rival) { rival = null; world.setRival(0); const u = new URL(location.href); u.searchParams.delete('c'); history.replaceState(null, '', u); applyLang(lang); }
+  state = 'title'; stop(); calm(); show('titleScreen', 'start'); drawIdle(true); }
 function newGame() { throws = []; ready(); }
 function ready(keepWind = false) {
   if (frames > 40 && slow / frames > .021) world.lighten(); // 平均でおよそ48コマ/秒を下回ったら軽くする
@@ -67,7 +72,9 @@ function ready(keepWind = false) {
   put('count', `${throws.length + 1} / 3`); put('big', t.hold); put('small', '');
   put('dist', ''); $('dist').className = ''; $('split').hidden = true;
   angle = TUNE.weakAngle; trail = []; $('hud').dataset.hint = ''; snd.wake(calm);
-  if (!keepWind) wind = (Math.random() < .5 ? -1 : 1) * Math.round(3 + Math.random() * (TUNE.windMax * 10 - 3)) / 10; // 投げるたびに変わる
+  world.crowd(false); $('near').hidden = true; $('goal').hidden = !rival; if (rival) put('goalNum', metres(rival.distance));
+  if (rival) wind = rival.wind; // 挑戦状では、相手と同じ風で投げる
+  else if (!keepWind) wind = (Math.random() < .5 ? -1 : 1) * Math.round(3 + Math.random() * (TUNE.windMax * 10 - 3)) / 10; // 投げるたびに変わる
   $('windArrow').style.transform = wind < 0 ? 'rotate(180deg)' : ''; put('windNum', ltr(Math.abs(wind).toFixed(1) + ' m/s')); put('windWord', wind < 0 ? t.head : t.tail); showAngle();
   drawIdle(false); start();
 }
@@ -150,9 +157,10 @@ function doRun(now, dt) {
   if (p.x >= 0) { overrun(); return doSlide(0); }
   phase += dt * p.v / (.62 + .16 * p.v) * Math.PI;
   const n = Math.floor(phase / Math.PI);
-  if (n > stepN) { stepN = n; snd.play('step', .35 + p.v * .08, .9 + p.v * .03 + (n & 1) * .05); }
+  if (n > stepN) { stepN = n; snd.play('step', .35 + p.v * .08, .9 + p.v * .03 + (n & 1) * .05); if (!(n & 1) && p.v > 2.6) { clapAt = now; snd.play('clap', Math.min(1, (p.v - 2.2) / 4) * .75, .94 + (n % 4) * .03); } }
+  world.crowd(now - clapAt < 130); // 手拍子は走る調子に合って速くなる
   world.pose({ ...still, x: p.x, v: p.v, phase, tilt: TUNE.weakAngle }); runCam(p.x, p.v);
-  const m = Math.min(1, p.v / 6.8); snd.mix(.5, Math.max(0, m * 1.35 - .25) * .5, Math.max(0, m * 2 - .95) * .42, .12, 1 + .07 * m);
+  const m = Math.min(1, p.v / 6.8); snd.mix(.4, Math.max(0, m * 1.35 - .25) * .2, Math.max(0, m * 2 - .95) * .34, .12, 1 + .07 * m);
   if (p.x > -13) put('big', t.flick); // そろそろはじく合図
   snd.wind(Math.min(1, p.v / 7) * .8); put('small', ltr(p.v.toFixed(1) + ' m/s'));
 }
@@ -190,6 +198,7 @@ function flySpear(dt) {
 }
 
 function doSlide(dt) {
+  world.crowd(false);
   wall += dt;
   let s = slideAt(shot.x, shot.v, clock, shot.power);
   const k = Math.min(1, s.v / 2.5);
@@ -199,17 +208,19 @@ function doSlide(dt) {
   poseShot(x, s.v, sway(s.v)); flySpear(dt);
   if (wall > beat) { beat += .62; snd.play('heart', .9); } // 滑っている間は鼓動だけが聞こえる
   toeCam(x, s.v, 1 - Math.exp(-dt * 16));
-  if (x >= 0 && !shot.crossed) { shot.crossed = true; $('hud').dataset.mode = 'foul'; $('dist').classList.add('lost'); snd.play('foul', .9); }
+  if (x >= 0 && !shot.crossed) { shot.crossed = true; $('hud').dataset.mode = 'foul'; $('dist').classList.add('lost'); snd.play('foul', .9); snd.play('groan', 1.6); }
   const c = Math.max(1, Math.ceil(Math.abs(x) * 100 - 1e-9));
   put('big', s.done ? gapText(shot) : (x >= 0 ? t.over : t.toLine).replace('{n}', cm(c)));
-  if (s.done) { state = 'flag'; clock = 0; if (!shot.foul) { $('hud').dataset.mode = 'safe'; snd.play('good', .8); } }
+  if (s.done) { state = 'flag'; clock = 0; if (!shot.foul) { $('hud').dataset.mode = 'safe'; $('near').hidden = !shot.near; snd.play(shot.near ? 'gold' : 'good', .85); } }
 }
-const gapText = r => (r.foul ? t.over : t.toLine).replace('{n}', cm(r.gapCm));
+function gapText(r) { return (r.foul ? t.over : t.toLine).replace('{n}', cm(r.gapCm)); }
 
 function doFlag(dt) {
   wall += dt; clock += dt;
   poseShot(shot.stopX, 0, Math.max(0, 1 - clock / .7)); flySpear(dt);
   world.setFlag(shot.foul ? 'red' : 'white', (clock - .25) / .25);
+  if (shot.ok && shot.landed && !shot.cheered) { shot.cheered = true; snd.play('cheer', shot.near || beats(shot) ? 1.7 : 1.1); }
+  world.crowd(shot.cheered && Math.floor(clock * 5) & 1);
   const side = Math.max(-3, Math.min(.5, shot.stopX)) * .6; // 選手と審判の両方が入るように寄せる
   if (clock < .4) toeCam(shot.stopX, 0, 1 - Math.exp(-dt * 10)); // 止まったつま先を一拍見せる
   else if (split) world.look(-2.6 + side, 1.5, 4.1, .8 + side, 1.32, -1.4, 40, 1 - Math.exp(-dt * 11));
@@ -219,7 +230,7 @@ function doFlag(dt) {
 
 /* ---- 結果 ---- */
 function finish() {
-  stop(); world.render(split); state = 'panel';
+  stop(); shot.photo = world.photo(shot.stopX); world.render(split); state = 'panel';
   throws.push(shot);
   if (!shot.ok) snd.play('lose', .6);
   setTimeout(() => { if (state === 'panel') calm(); }, shot.ok ? 1500 : 1100);
@@ -230,8 +241,11 @@ function showThrow() {
   const s = $('throwScreen'); s.dataset.foul = !shot.ok;
   put('tMain', nameOf(shot)); put('tGap', noteOf(shot)); put('tInfo', infoOf(shot));
   $('tBest').hidden = !shot.ok || throws.length < 2 || bestOf() !== shot;
+  $('tNear').hidden = !shot.near; $('tPhoto').replaceChildren(shot.photo); put('tGoal', goalOf(shot));
   put('tCount', `${throws.length} / 3`); show('throwScreen', 'next');
 }
+const beats = r => !!rival && !!r && r.ok && r.distance > rival.distance;
+const goalOf = r => !rival ? '' : beats(r) ? t.won : r?.ok ? t.behind.replace('{n}', metres(Math.max(.01, rival.distance - r.distance))) : '';
 const nameOf = r => r.foul ? t.foul : r.flat ? t.noRecord : metres(r.distance), noteOf = r => !r.foul && r.flat ? t.flat : gapText(r);
 const infoOf = r => ltr(`${r.angle}°　${Math.round(r.power * 100)}%　${r.wind < 0 ? '↓' : '↑'}${Math.abs(r.wind).toFixed(1)} m/s`);
 const bestOf = () => throws.filter(r => r.ok).sort((a, b) => b.distance - a.distance)[0];
@@ -243,19 +257,26 @@ function showResult() {
     d.textContent = nameOf(r); g.textContent = noteOf(r); li.append(d, g);
     li.className = !r.ok ? 'foul' : r === b ? 'best' : ''; return li;
   }));
+  const r = b || throws[throws.length - 1];
+  $('rNear').hidden = !b?.near; $('rPhoto').replaceChildren(r.photo); put('rGoal', goalOf(b)); $('rGoal').dataset.won = beats(b);
+  $('share').textContent = b ? t.send : t.share;
+  card = drawCard(r.photo, { chip: b ? t.challenge : t.title, main: nameOf(r), sub: noteOf(r), ask: b ? t.dare : '', stamp: b?.near ? t.near : '', bad: !b, rtl: isRtl(lang) }).catch(() => null);
   put('toast', ''); show('resultScreen', 'again');
 }
 function shareText() {
   const b = bestOf();
-  const s = (b ? t.shareText.replace('{d}', metres(b.distance)).replace('{n}', cm(b.gapCm)) : t.shareFoul) + ' #techgym';
+  const s = (b ? t.shareText.replace('{d}', metres(b.distance)).replace('{n}', cm(b.gapCm)) + ' ' + t.dare : t.shareFoul) + ' #techgym';
   return isRtl(lang) ? s : s.replace(/[\u2066\u2069]/g, '');
 }
 async function share() {
-  const text = shareText();
+  const text = shareText(), url = link(GAME_URL, bestOf());
   if (navigator.share) {
-    try { return await navigator.share({ text, url: GAME_URL }); } catch (e) { if (e.name === 'AbortError') return; }
+    const blob = await card, files = blob ? [new File([blob], 'yarinage.jpg', { type: 'image/jpeg' })] : [];
+    // 絵と一緒に送るとリンクを落とすアプリがあるので、リンクは文の中に入れる
+    const data = files.length && navigator.canShare?.({ files }) ? { files, text: text + '\n' + url } : { text, url };
+    try { return await navigator.share(data); } catch (e) { if (e.name === 'AbortError') return; }
   }
-  const all = text + '\n' + GAME_URL;
+  const all = text + '\n' + url;
   try { await navigator.clipboard.writeText(all); } catch {
     const a = document.createElement('textarea'); a.value = all; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
     const ok = document.execCommand('copy'); a.remove(); if (!ok) return put('toast', all);
@@ -278,7 +299,7 @@ addEventListener('resize', () => {
   try {
     const [{ createWorld }, model] = await Promise.all([import('./scene.js'), import('./figure.js').then(m => m.loadModel()), snd.loadAudio()]);
     const w = createWorld($('view'), mobile, model);
-    world = w; drawIdle(false); drawIdle(true); // 1度描いて、走り出しの引っかかりをなくす
+    world = w; w.setRival(rival?.distance); drawIdle(false); drawIdle(true); // 1度描いて、走り出しの引っかかりをなくす
     $('view').addEventListener('webglcontextlost', () => location.reload());
     $('start').dataset.t = 'start'; $('start').textContent = t.start; $('start').disabled = false; state = 'title';
   } catch (e) { console.error(e); $('start').textContent = t.loadError; }

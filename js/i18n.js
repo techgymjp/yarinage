@@ -111,9 +111,33 @@ const T2 = {
   ta: ['பின் காற்று', 'எதிர் காற்று', 'ஈட்டி தட்டையாக விழுந்தது', 'ஸ்வைப் திசை கோணத்தையும், வேகமும் நீளமும் வலிமையையும் தீர்மானிக்கும். 45° ஸ்வைப் சுமார் 34° தரும், அதுவே சிறந்தது. வலுவாக எறிந்தால் நிற்பது கடினம்.', 'ஒவ்வொரு எறிதலிலும் காற்று மாறும். பின் காற்றில் உயரமாகவும், எதிர் காற்றில் தாழ்வாகவும் எறியுங்கள். மஞ்சள் குறிகள் கடந்த முறை விட்ட இடத்தைக் காட்டும்.', 'கணினி: ஓட மவுஸ் பொத்தானை அழுத்திப் பிடித்து, சாய்வாக மேலே இழுத்து விடவும்.', 'சாய்வாக மேலே ஸ்வைப் செய்யவும்', 'கோட்டிற்கு முன் வேகமாகச் சாய்வாக மேலே ஸ்வைப் செய்தால் ஈட்டி எறியப்படும். உடல் முன்னே சறுக்கும்.']
 };
 
+// 段階3で加えた文言：挑戦状、紙一重、問いかけ、送るボタン、越えた、足りない、説明
+const T3 = {
+  ja: ["挑戦状", "紙一重", "この記録を越えられる？", "挑戦状を送る", "挑戦成功！", "あと{n}", "線まで10cm以内で止まると、金の印「紙一重」が付く。結果画面から、つま先の写真と記録を挑戦状として友だちに送れる。"],
+  en: ["Challenge", "Razor-thin!", "Can you beat this?", "Send a challenge", "You beat it!", "{n} short", "Stop within 10cm of the line to earn the gold “Razor-thin!” mark. From the results, send friends a challenge with your toe photo and mark."],
+  es: ["Reto", "¡Por un pelo!", "¿Puedes superarlo?", "Enviar un reto", "¡Reto superado!", "Faltan {n}", "Detente a 10cm o menos de la línea y ganarás la marca dorada «¡Por un pelo!». Desde los resultados puedes retar a tus amigos con la foto de tu pie y tu marca."],
+  pt: ["Desafio", "Por um triz!", "Consegue superar?", "Enviar desafio", "Desafio vencido!", "Faltam {n}", "Pare a até 10cm da linha para ganhar o selo dourado “Por um triz!”. Nos resultados, desafie amigos com a foto do seu pé e a sua marca."],
+  fr: ["Défi", "À un cheveu !", "Peux-tu faire mieux ?", "Envoyer un défi", "Défi réussi !", "Il manque {n}", "Arrête-toi à 10cm ou moins de la ligne pour gagner la marque dorée « À un cheveu ! ». Depuis les résultats, défie tes amis avec la photo de ton pied et ta marque."],
+  de: ["Herausforderung", "Haarscharf!", "Schaffst du mehr?", "Freunde herausfordern", "Geschafft!", "Es fehlen {n}", "Wer höchstens 10cm vor der Linie stoppt, bekommt das goldene Zeichen „Haarscharf!“. Im Ergebnis kannst du Freunde mit Fußfoto und Weite herausfordern."],
+  it: ["Sfida", "Per un pelo!", "Sai fare di meglio?", "Invia una sfida", "Sfida vinta!", "Mancano {n}", "Fermati entro 10cm dalla linea per ottenere il segno dorato “Per un pelo!”. Dai risultati puoi sfidare gli amici con la foto del piede e la tua misura."],
+  ko: ["도전장", "아슬아슬!", "이 기록을 넘을 수 있어?", "도전장 보내기", "도전 성공!", "{n} 부족", "선까지 10cm 이내에서 멈추면 금색 ‘아슬아슬!’ 표시가 붙는다. 결과 화면에서 발끝 사진과 기록을 친구에게 도전장으로 보낼 수 있다."],
+  "zh-Hant": ["挑戰書", "千鈞一髮", "你能超越這個紀錄嗎？", "送出挑戰書", "挑戰成功！", "還差{n}", "在離線10cm以內停住，就能得到金色的「千鈞一髮」標記。在結果畫面，可以把腳尖照片和紀錄當成挑戰書送給朋友。"],
+  id: ["Tantangan", "Nyaris!", "Bisa kalahkan ini?", "Kirim tantangan", "Tantangan menang!", "Kurang {n}", "Berhenti dalam jarak 10cm dari garis untuk mendapat tanda emas “Nyaris!”. Dari layar hasil, tantang temanmu dengan foto ujung kaki dan rekormu."],
+  ru: ["Вызов", "На волоске!", "Сможешь лучше?", "Бросить вызов", "Вызов выполнен!", "Не хватило {n}", "Остановись не дальше 10cm от линии и получишь золотой знак «На волоске!». С экрана результатов можно бросить вызов друзьям: отправить фото носка и свой результат."],
+  vi: ["Thách đấu", "Suýt soát!", "Bạn vượt được không?", "Gửi lời thách đấu", "Thắng thách đấu!", "Còn thiếu {n}", "Dừng cách vạch không quá 10cm để nhận dấu vàng “Suýt soát!”. Từ màn hình kết quả, hãy thách bạn bè bằng ảnh mũi chân và thành tích của bạn."],
+  tr: ["Meydan okuma", "Kıl payı!", "Bunu geçebilir misin?", "Meydan oku", "Rekoru geçtin!", "{n} eksik", "Çizgiye en fazla 10cm kala dur, altın “Kıl payı!” işaretini kazan. Sonuç ekranından ayak ucu fotoğrafın ve dereceni göndererek arkadaşlarına meydan oku."],
+  th: ["คำท้า", "เฉียดฉิว!", "ทำได้ไกลกว่านี้ไหม?", "ส่งคำท้า", "ชนะคำท้า!", "ขาดอีก {n}", "หยุดห่างเส้นไม่เกิน 10cm จะได้เครื่องหมายทอง “เฉียดฉิว!” จากหน้าผลลัพธ์ ส่งรูปปลายเท้าและสถิติไปท้าเพื่อนได้"],
+  ar: ["تحدٍّ", "على الحافة!", "هل يمكنك تجاوز هذا؟", "أرسل تحديًا", "نجحت في التحدي!", "ينقصك {n}", "توقف على بُعد 10cm أو أقل من الخط لتحصل على العلامة الذهبية «على الحافة!». ومن شاشة النتائج يمكنك تحدي أصدقائك بصورة قدمك ورقمك."],
+  hi: ["चुनौती", "बाल-बाल!", "क्या आप इसे पार कर सकते हैं?", "चुनौती भेजें", "चुनौती पूरी!", "{n} कम", "रेखा से 10cm के अंदर रुकें तो सुनहरा निशान “बाल-बाल!” मिलेगा। नतीजों से अपने पंजे की फ़ोटो और रिकॉर्ड भेजकर दोस्तों को चुनौती दें।"],
+  bn: ["চ্যালেঞ্জ", "চুলচেরা!", "এটা ছাড়াতে পারবে?", "চ্যালেঞ্জ পাঠাও", "চ্যালেঞ্জ জয়!", "আর {n} বাকি", "দাগের 10cm-এর মধ্যে থামলে সোনালি চিহ্ন “চুলচেরা!” পাবে। ফলাফলের পাতা থেকে পায়ের ছবি আর রেকর্ড পাঠিয়ে বন্ধুদের চ্যালেঞ্জ করো।"],
+  ur: ["چیلنج", "بال بال!", "کیا آپ اسے پار کر سکتے ہیں؟", "چیلنج بھیجیں", "چیلنج جیت لیا!", "{n} کم", "لکیر سے 10cm کے اندر رکیں تو سنہرا نشان ”بال بال!“ ملے گا۔ نتائج سے اپنے پاؤں کی تصویر اور ریکارڈ بھیج کر دوستوں کو چیلنج دیں۔"],
+  sw: ["Changamoto", "Chupuchupu!", "Unaweza kuipita?", "Tuma changamoto", "Umeshinda!", "Imepungua {n}", "Simama ndani ya 10cm kabla ya mstari upate alama ya dhahabu “Chupuchupu!”. Kwenye matokeo, wape marafiki changamoto kwa picha ya mguu wako na rekodi yako."],
+  ta: ["சவால்", "நூலிழை!", "இதை மிஞ்ச முடியுமா?", "சவால் அனுப்பு", "சவாலில் வெற்றி!", "{n} குறைவு", "கோட்டிலிருந்து 10cm-க்குள் நின்றால் “நூலிழை!” என்ற தங்க அடையாளம் கிடைக்கும். முடிவுத் திரையிலிருந்து கால் படத்தையும் சாதனையையும் அனுப்பி நண்பர்களுக்குச் சவால் விடுங்கள்."]
+};
+
 export const LANGS = Object.keys(T);
-const K2 = ['tail', 'head', 'flat', 'stepA', 'stepW', 'pc', 'flick', 'step2'];
-export const strings = Object.fromEntries(LANGS.map(l => [l, Object.fromEntries([...K.map((k, i) => [k, T[l][i]]), ...K2.map((k, i) => [k, T2[l][i]])])]));
+const K2 = ['tail', 'head', 'flat', 'stepA', 'stepW', 'pc', 'flick', 'step2'], K3 = ['challenge', 'near', 'dare', 'send', 'won', 'behind', 'stepC'];
+export const strings = Object.fromEntries(LANGS.map(l => [l, Object.fromEntries([...K.map((k, i) => [k, T[l][i]]), ...K2.map((k, i) => [k, T2[l][i]]), ...K3.map((k, i) => [k, T3[l][i]])])]));
 export const isRtl = l => l === 'ar' || l === 'ur';
 
 export function detect() {

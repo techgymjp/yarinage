@@ -101,3 +101,31 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 #rList span { text-align: end; }
 #rList b { text-align: start; }
 [data-mode=ready][data-hint=flick] #big { background: #ffd21f; color: var(--ink); font-size: 28px; }
+
+
+/* 紙一重の金の印、つま先の写真、挑戦状 */
+#near, .near { background: #ffd21f; color: var(--ink); font-weight: 900; line-height: 1.3; box-shadow: inset 0 0 0 4px #ffd21f, inset 0 0 0 7px var(--ink); }
+#near { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 13vh); width: max-content; max-width: 90%; padding: 14px 30px; font-size: 44px; transform: translateX(-50%) rotate(-5deg); animation: stamp .32s cubic-bezier(.2, 1.4, .5, 1); }
+@keyframes stamp { from { transform: translateX(-50%) rotate(-14deg) scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #near { animation: none; } }
+.near { width: fit-content; margin: 2px auto 6px; padding: 9px 20px; font-size: 20px; }
+.photo { height: 21vh; margin: -18px -18px 12px; overflow: hidden; border-radius: 22px 22px 0 0; }
+.photo canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.goal { width: fit-content; margin: -8px auto 12px; font-size: 19px; }
+.goal:empty { display: none; }
+#rGoal[data-won=true] { padding: 2px 16px; border-radius: 8px; background: #35a04a; color: #fff; }
+button.send { background: #ffd21f; font-size: 20px; min-height: 58px; }
+.pair button.main { background: var(--hot); min-height: 52px; font-size: 18px; }
+#goal { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 74px); display: flex; direction: ltr; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 12px; background: #ffd21f; font-size: 18px; font-variant-numeric: tabular-nums; }
+#goal svg { width: 20px; fill: var(--hot); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+:is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #goal { display: none; }
+#dare { width: fit-content; max-width: 100%; margin: 3vh auto 0; padding: 12px 26px 14px; border-radius: 18px; background: var(--paper); text-align: center; line-height: 1.35; }
+#dare span { display: block; width: fit-content; margin: 0 auto 4px; padding: 2px 16px; border-radius: 8px; background: var(--hot); color: #fff; font-size: 18px; }
+#dare b { display: block; font-size: 46px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#dare i { font-style: normal; color: var(--track); }
+#dare p { margin: 4px 0 0; }
+@media (max-height: 620px) { .photo { height: 16vh; margin: -12px -12px 8px; } }
+/* 低い画面でも、カードの上まで指で送って見られるように */
+.low { justify-content: flex-start; touch-action: pan-y; }
+.low .card { margin-top: auto; }
+@media (max-height: 620px) { #resultScreen .photo { height: 12vh; } #resultScreen .mark { font-size: 36px; } #rList { line-height: 1.35; } #resultScreen button { min-height: 46px; } }

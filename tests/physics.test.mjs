@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFlick } from '../js/flick.js';
+import { encode, decode, link } from '../js/challenge.js';
+import { strings, LANGS } from '../js/i18n.js';
 import { runAt, slideAt, slideDistance, flight, spearAt, judge, TUNE } from '../js/physics.js';
 
 test('押すほど速くなり、速いほど長く滑る', () => {
@@ -70,3 +72,14 @@ test('線に近く離すほど遠くへ飛ぶ', () => {
   let last = 0;
   for (let t = 1; runAt(t).x < 0; t += .05) { const p = runAt(t), d = judge(p.x, p.v).distance; assert.ok(d > last); last = d; }
 });
+
+test('線まで10cm以内で止まり、記録があるときだけ紙一重', () => {
+  const d = slideDistance(6);
+  assert.ok(judge(-d - .095, 6).near && !judge(-d - .11, 6).near && !judge(-d + .01, 6).near && !judge(-d - .05, 6, 12).near);
+});
+test('挑戦状のリンクは記録と風をそのまま運び、おかしな値は無視する', () => {
+  for (const w of [-3, -.4, .3, 2.7]) { const r = { distance: 72.35, gapCm: 3, wind: w }; assert.deepEqual(decode('?' + link('https://x/', r).split('?')[1]), r); }
+  for (const c of ['', 'a_b_c', '99999_3_0', '0_3_0', '7235_3_99', '7235_0_1', '7235_3', '<b>_1_1']) assert.equal(decode('?c=' + encodeURIComponent(c)), null);
+  const best = Math.max(...[30, 34, 38, 42].map(a => judge(-1, TUNE.topSpeed, a, TUNE.windMax).distance)); assert.ok(best < 120, String(best));
+});
+test('全言語に文言がそろっている', () => { assert.equal(LANGS.length, 20); for (const l of LANGS) for (const [k, v] of Object.entries(strings[l])) assert.ok(v, `${l}.${k}`); for (const l of LANGS) assert.ok(strings[l].behind.includes('{n}')); });

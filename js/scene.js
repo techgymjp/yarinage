@@ -102,20 +102,21 @@ export function createWorld(canvas, mobile, model) {
     scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); }
 
   /* 観客席。観客は席の絵に描き込むので、重さは変わらない */
-  const seatTex = canvasTex(512, 512, (g, W) => {
-    g.scale(2, 2); W = 256;
+  // 座った絵と、手を上げた絵の2枚。手拍子に合わせて入れ替える
+  const seats = cheer => canvasTex(512, 512, (g, W) => {
+    const rnd = random(31); g.scale(2, 2); W = 256;
     g.fillStyle = '#aeb2b3'; g.fillRect(0, 0, W, W);
     for (let r = 0; r < 8; r++) { const y = r * 32; g.fillStyle = '#7d8386'; g.fillRect(0, y + 25, W, 7); g.fillStyle = '#c9cccb'; g.fillRect(0, y + 22, W, 3);
       for (let i = 0; i < 14; i++) { const x = 30 + i * 16; g.fillStyle = (i * 7 + r * 5) % 11 == 0 ? '#e8ecee' : i + r & 1 ? '#2d6da5' : '#2a6498'; g.fillRect(x, y + 4, 13, 15); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 14, 13, 5);
         if (rnd() < .72) { // 観客
-          const cx = x + 6.5 + rnd() * 2 - 1, up = rnd() < .16 ? -5 : 0, top = y + 1 + up + rnd() * 2, skin = ['#e0b08e', '#c98f68', '#8d5a3c', '#f0c8a6'][rnd() * 4 | 0];
+          const cx = x + 6.5 + rnd() * 2 - 1, up = rnd() < .16 ? -5 : 0, arms = rnd() < (cheer ? .75 : up ? .7 : 0), hop = cheer ? -2.5 : 0, top = y + 1 + up + hop + rnd() * 2, skin = ['#e0b08e', '#c98f68', '#8d5a3c', '#f0c8a6'][rnd() * 4 | 0];
           g.fillStyle = ['#e9e6de', '#c8372a', '#f0b429', '#2b3a55', '#6b7f8c', '#3f7f5a', '#d97a3a', '#f4f4f0', '#8a4a6b', '#4a90c2'][rnd() * 10 | 0]; g.beginPath(); g.roundRect ? g.roundRect(cx - 5, top + 7, 10, 13 - up, 3) : g.rect(cx - 5, top + 7, 10, 13 - up); g.fill();
-          if (up && rnd() < .7) { g.fillRect(cx - 7, top - 1, 2.4, 11); g.fillRect(cx + 4.6, top - 1, 2.4, 11); }
+          if (arms) { g.fillRect(cx - 7, top - 1, 2.4, 11); g.fillRect(cx + 4.6, top - 1, 2.4, 11); }
           g.fillStyle = skin; g.beginPath(); g.arc(cx, top + 4, 3.1, 0, 7); g.fill(); g.fillStyle = ['#241a16', '#4a3222', '#1b1b1f', '#e8e4da', '#b5482f'][rnd() * 5 | 0]; g.beginPath(); g.arc(cx, top + 3, 3.2, Math.PI, 0); g.fill();
         } }
       g.fillStyle = '#c4c6c4'; g.fillRect(4, y + 8, 20, 6); }
-  }, true); seatTex.anisotropy = 4;
-  seatTex.anisotropy = mobile ? 4 : 8;
+  }, true), crowdTex = [seats(false), seats(true)];
+  for (const c of crowdTex) { c.anisotropy = mobile ? 4 : 8; renderer.initTexture(c); }
   const st = { p: [], u: [] };
   const slope = (a, b, c, d, w, h) => { for (const [q, u, v] of [[a, 0, 0], [b, w, 0], [c, w, h], [a, 0, 0], [c, w, h], [d, 0, h]]) { st.p.push(...q); st.u.push(u, v); } };
   const B = new Batch(), xa = -50, xb = 134;
@@ -137,7 +138,8 @@ export function createWorld(canvas, mobile, model) {
   for (let i = 0; i < 15; i++) B.box(2.3, .72, .06, [0xf2f0e8, 0x2a6498, 0xe2562c][i % 3], -40 + i * 2.5, .42, -5.2).box(.06, .8, .3, 0x5b6266, -41.2 + i * 2.5, .4, -5.3);
   scene.add(B.mesh(mat));
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(st.u, 2));
-  scene.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: seatTex, side: THREE.DoubleSide, color: 0xd8dcdc })));
+  const seatMat = new THREE.MeshBasicMaterial({ map: crowdTex[0], side: THREE.DoubleSide, color: 0xd8dcdc }); scene.add(new THREE.Mesh(sg, seatMat));
+  const crowd = up => { seatMat.map = crowdTex[up ? 1 : 0]; };
 
   /* 影：同じ形を太陽の向きに地面へつぶして描く。影の絵を別に作らないので軽い */
   const shMat = new THREE.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: .46, depthWrite: false, side: THREE.DoubleSide, fog: false, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp });
@@ -225,8 +227,30 @@ export function createWorld(canvas, mobile, model) {
   const peg = new Batch().add(new THREE.ConeGeometry(.11, .42, 14), 0xffc400, 0, .21, -2.3).add(new THREE.ConeGeometry(.11, .42, 14), 0xffc400, 0, .21, 2.3).mesh(mat); scene.add(peg); peg.visible = false;
   function setMark(x) { mark.visible = peg.visible = x !== null; if (x !== null) mark.position.x = peg.position.x = x; }
 
+  /* 挑む相手の記録：芝生に刺さった槍と、その距離の線 */
+  let rival = null;
+  function setRival(d) {
+    if (rival) { for (const m of rival.children) m.geometry.dispose(); scene.remove(rival); rival = null; }
+    if (!d) return;
+    rival = new THREE.Group(); const line = new Batch().arc(-8, 8 + d - .07, 8 + d + .07, -.2, .2, 24, 0xffd21f).mesh(flat); line.renderOrder = -7; line.position.y = .004;
+    const s = new Batch().cyl(.03, .02, 2.3, 0xd63f16, d - .86, .72, .8, 0, 0, .87).box(.62, .36, .012, 0xffd21f, d - 1.5, 1.74, .8).box(.02, .5, .02, 0x14283c, d - 1.8, 1.67, .8).mesh(mat);
+    rival.add(line, s); scene.add(rival);
+  }
+
+  /* つま先の写真：つま先と線が両方入る横からの1枚を撮り、絵として返す */
+  const cam3 = new THREE.PerspectiveCamera(34, 1, .05, 420);
+  function photo(x) {
+    const s = renderer.getSize(size), w = Math.min(s.x, s.y), g = Math.min(3, Math.abs(x)), a = (x < 0 ? x : 0) - .3 - .22 * g, b = x < 0 ? .1 : Math.min(3, x) + .1;
+    const D = (b - a + .12) / .58, tx = (a + b) / 2, out = document.createElement('canvas'), px = w * renderer.getPixelRatio(); out.width = out.height = 720;
+    cam3.position.set(tx + .12 * D, .1 + .3 * D, .95 * D); cam3.lookAt(tx, .06 + g * .16, .03);
+    scene.updateMatrixWorld(); for (const [m, q] of shadows) m.matrixWorld.multiplyMatrices(squash, q.matrixWorld);
+    windM.visible = false; renderer.setScissorTest(true); draw(cam3, 0, w, w, w);
+    out.getContext('2d').drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, 720, 720);
+    return out;
+  }
+
   return {
-    lookSpear, wind, setMark,
+    lookSpear, wind, setMark, setRival, crowd, photo,
     pose, streaks, placeSpear, setSkid, setFlag, look, resize, renderer,
     /** split: 上半分（槍）が占める割合。0なら全画面 */
     render(split = 0) {
