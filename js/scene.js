@@ -1,294 +1,198 @@
-// 競技場・選手・審判・槍の見た目。x が走る向き、y が上、z の＋側が選手の右手側。
+// 競技場と槍とカメラ。x が走る向き、y が上、z の＋側が選手の右手側。
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './physics.js';
+import { Batch, lerp, clamp, ease, canvasTex, random } from './geo.js';
+import { createAthlete, createJudge } from './athlete.js';
 
-const C = { grass: 0x5e9f45, grass2: 0x6aab4e, line: 0xffffff, skin: 0xb97a52, hair: 0x2a1c18, shirt: 0xf0532a, shorts: 0x23304f, sock: 0xffffff, spear: 0xf6f2e6, grip: 0x1d5fa8 };
-const lerp = (a, b, k) => a + (b - a) * k;
-const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+const WHITE = 0xf4f4ee, SUN = [1.6, 7, 5];
 
-/* ---- 部品を1つのメッシュにまとめ、描画回数を減らす ---- */
-class Batch {
-  constructor() { this.p = []; this.n = []; this.c = []; }
-  add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
-    const c = new THREE.Color(color), k = g.attributes.position.count;
-    for (const v of g.attributes.position.array) this.p.push(v);
-    for (const v of g.attributes.normal.array) this.n.push(v);
-    for (let i = 0; i < k; i++) this.c.push(c.r, c.g, c.b);
-    return this;
-  }
-  box(w, h, d, color, x, y, z, rx, ry, rz) { return this.add(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz); }
-  // 地面の四角（上向き）
-  quad(pts, color) {
-    const c = new THREE.Color(color);
-    for (const i of [0, 1, 2, 0, 2, 3]) { this.p.push(pts[i][0], 0, pts[i][1]); this.n.push(0, 1, 0); this.c.push(c.r, c.g, c.b); }
-    return this;
-  }
-  rect(x0, x1, z0, z1, color) { return this.quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], color); }
-  arc(cx, r0, r1, a0, a1, seg, color) {
-    const p = (r, a) => [cx + r * Math.cos(a), r * Math.sin(a)];
-    for (let i = 0; i < seg; i++) {
-      const a = lerp(a0, a1, i / seg), b = lerp(a0, a1, (i + 1) / seg);
-      this.quad([p(r0, b), p(r1, b), p(r1, a), p(r0, a)], color);
+/* 雲と、遠くの山なみのある空 */
+function skyTexture() {
+  const W = 1024, H = 256, rnd = random(11), N = 64, noise = Float32Array.from({ length: N * N }, rnd);
+  const at = (x, y, wx) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), g = (p, q) => noise[((q % N + N) % N) * N + (p % wx + wx) % wx]; return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v); };
+  return canvasTex(W, H, g => {
+    const im = g.createImageData(W, H), d = im.data;
+    for (let y = 0; y < H; y++) {
+      const e = 1 - y / H; // 0=地平線 1=天頂側
+      const r = lerp(212, 48, e ** .6), gg = lerp(226, 112, e ** .62), bb = lerp(236, 186, e ** .75), q = 5 / (e + .22);
+      for (let x = 0; x < W; x++) {
+        const u = x / W; let n = at(u * 8, q, 8) * .5 + at(u * 16, q * 2.1, 16) * .26 + at(u * 32, q * 4.3, 32) * .15 + at(u * 64, q * 8.7, 64) * .09;
+        const c = clamp((n - .5) * 4.2) * clamp(e * 7) * .92, sh = 1 - clamp((n - .62) * 1.7) * .22, i = (y * W + x) * 4;
+        d[i] = lerp(r, 252 * sh, c); d[i + 1] = lerp(gg, 250 * sh, c); d[i + 2] = lerp(bb, 248 * sh + 5, c); d[i + 3] = 255;
+      }
     }
-    return this;
-  }
-  mesh(mat) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    return new THREE.Mesh(g, mat);
-  }
-}
-
-function canvasTex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    g.putImageData(im, 0, 0);
+    for (const [col, h0, f, s] of [['#93a9b4', 15, 5, 3], ['#6d8a80', 9, 9, 8], ['#4c6b4d', 6, 40, 5]]) {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 2) g.lineTo(x, H - h0 * (.45 + at(x / W * f, s, f) * 1.1)); g.lineTo(W, H); g.fill();
+    }
+  });
 }
 
 export function createWorld(canvas, mobile) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', stencil: false });
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, .5, .08, 330);
-  scene.background = canvasTex(4, 256, (g, w, h) => {
-    const k = g.createLinearGradient(0, 0, 0, h);
-    k.addColorStop(0, '#2f86c9'); k.addColorStop(.45, '#9ed3ec'); k.addColorStop(.62, '#fdeccb'); k.addColorStop(1, '#fdeccb');
-    g.fillStyle = k; g.fillRect(0, 0, w, h);
-  });
-  scene.fog = new THREE.Fog(0xf3e6cb, 70, 320);
-  scene.add(new THREE.HemisphereLight(0xe8f3ff, 0x8a8a5c, 2.0));
-  const sun = new THREE.DirectionalLight(0xfff0d0, 2.3); sun.position.set(-4, 7, 6); scene.add(sun);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: true });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.75;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, .5, .08, 420);
+  scene.background = new THREE.Color(0x6b8a58); // 空の絵の下のすき間を埋める
+  scene.fog = new THREE.Fog(0xcddde4, 60, 420);
+  scene.add(new THREE.HemisphereLight(0xcfe3f7, 0x8d8c78, 1.55));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 3.0); sun.position.set(...SUN); scene.add(sun);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  // 地面は1枚の中で上から塗り重ねる。奥行きを書かないので、遠くの線もちらつかない
-  const flat = new THREE.MeshBasicMaterial({ vertexColors: true, depthWrite: false });
+
+  const skyTex = skyTexture(); skyTex.wrapS = THREE.RepeatWrapping;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2 + .012), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  sky.renderOrder = -20; sky.frustumCulled = false; scene.add(sky);
+
+  /* 地面。上から塗り重ね、奥行きは書かない（遠くの線がちらつかず、影も乗せやすい） */
   const ground = (m, order) => { m.renderOrder = order; m.frustumCulled = false; scene.add(m); return m; };
+  // 近くの細かい模様に、大きなむらを掛けて繰り返しを目立たなくする
+  const groundMat = (map, far) => {
+    const m = new THREE.MeshBasicMaterial({ map, vertexColors: true, depthWrite: false, side: THREE.DoubleSide }); map.anisotropy = mobile ? 4 : 8;
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      float broad = texture2D(map, vMapUv * ${far}).g * .6 + texture2D(map, vMapUv.yx * ${far} * .23).g * .4; diffuseColor.rgb *= .62 + broad * .62;`); };
+    m.customProgramCacheKey = () => 'g' + far; return m;
+  };
+  const rnd = random(7);
+  const wrapDots = (g, W, n, draw) => { for (let i = 0; i < n; i++) { const x = rnd() * W, y = rnd() * W; for (const a of [0, x < 12 ? W : -W]) for (const b of [0, y < 12 ? W : -W]) if (!(a || b) || x < 12 || y < 12 || x > W - 12 || y > W - 12) draw(x + a, y + b, i); } };
+  const grassTex = canvasTex(512, 512, (g, W) => {
+    g.fillStyle = '#8f8f8f'; g.fillRect(0, 0, W, W); g.lineCap = 'round';
+    wrapDots(g, W, 15000, (x, y, i) => { const a = (i * 2.399) % 6.28, l = 4 + i % 8, s = 88 + (i * 53) % 130; g.strokeStyle = `rgba(${s},${s + 8},${s - 22},.8)`; g.lineWidth = 1 + i % 3 * .4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); });
+  }, true);
+  const rubberTex = canvasTex(512, 512, (g, W) => {
+    g.fillStyle = '#9d9d9d'; g.fillRect(0, 0, W, W);
+    wrapDots(g, W, 11000, (x, y, i) => { const r = 1.3 + i % 5 * .55, s = 116 + (i * 37) % 92; g.fillStyle = 'rgba(40,40,40,.32)'; g.beginPath(); g.arc(x + .8, y + 1, r, 0, 7); g.fill(); g.fillStyle = `rgb(${s},${s},${s})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+  }, true);
+  const grassMat = groundMat(grassTex, .043), rubber = groundMat(rubberTex, .037);
 
-  /* 芝生 */
-  const grass = new Batch().rect(-140, 260, -170, 170, C.grass);
-  for (let x = 0; x < 120; x += 10) grass.rect(x, x + 5, -60, 60, C.grass2);
-  ground(grass.mesh(flat), -10);
-
-  /* 助走路：近くで見ても地面とわかるよう、粒の模様を付ける */
-  const X0 = TUNE.startX - 4, half = Math.asin(2 / 8);
-  const tex = canvasTex(256, 256, (g, w) => {
-    g.fillStyle = '#2f74ad'; g.fillRect(0, 0, w, w);
-    let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-    for (let i = 0; i < 5200; i++) { g.fillStyle = ['#276597', '#3b84c0', '#225a89', '#4a92cb'][i & 3]; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 2.4, 1 + rnd() * 2.4); }
-  });
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = mobile ? 2 : 8;
-  const shape = [[X0, 2], [X0, -2]];
-  for (let i = 0; i <= 16; i++) { const a = lerp(-half, half, i / 16); shape.push([-8 + 8.07 * Math.cos(a), 8.07 * Math.sin(a)]); }
-  const rp = [], ruv = [];
-  for (let i = 1; i < shape.length - 1; i++) for (const q of [shape[0], shape[i + 1], shape[i]]) { rp.push(q[0], 0, q[1]); ruv.push(q[0] / 1.2, q[1] / 1.2); }
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2));
-  ground(new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: tex, depthWrite: false, side: THREE.DoubleSide })), -9);
+  const CX = 42, HALF = 44, R0 = 36.5, X0 = TUNE.startX - 4, half = Math.asin(2 / 8);
+  const g1 = 0x6f9a3c, g2 = 0x82ad48, grass = new Batch().rect(-160, 260, -190, 190, 0x64893c);
+  for (let x = -40; x < 126; x += 6) grass.rect(x, x + 6, -36, 36, (x / 6 & 1) ? g1 : g2);
+  ground(grass.mesh(grassMat, 1.1), -10);
+  const red = new Batch().oval(CX, HALF, R0, R0 + 9.8, 0xc65a3e);
+  // 助走路。弧の外は芝
+  const blue = 0x3f7fb8, pts = []; for (let i = 0; i <= 24; i++) { const a = lerp(-half, half, i / 24); pts.push([-8 + 8.07 * Math.cos(a), 8.07 * Math.sin(a)]); }
+  for (let i = 0; i < 24; i++) red.quad([[X0, pts[i + 1][1]], pts[i + 1], pts[i], [X0, pts[i][1]]], blue);
+  ground(red.mesh(rubber, .62), -9);
 
   /* 白線：半径8mの弧。内側のふちが x=0 */
-  const L = new Batch(), edge = -8 + 8 * Math.cos(half);
-  L.rect(X0, edge, 1.95, 2.0, C.line).rect(X0, edge, -2.0, -1.95, C.line);
-  L.arc(-8, 8, 8.07, -half, half, 24, C.line);
-  L.rect(edge, edge + .07, 2, 2.75, C.line).rect(edge, edge + .07, -2.75, -2, C.line);
-  for (const d of [5, 10, 15, 20, 25, 30]) for (const s of [-1, 1]) L.rect(-d - .05, -d + .05, s > 0 ? 2.1 : -2.5, s > 0 ? 2.5 : -2.1, C.line);
-  // 扇形（約29度）と10mごとの弧
+  const L = new Batch(), edge = -8 + 8 * Math.cos(half), flat = new THREE.MeshBasicMaterial({ vertexColors: true, depthWrite: false });
+  for (let i = 0; i <= 8; i++) L.oval(CX, HALF, R0 + i * 1.22, R0 + i * 1.22 + .05, 0xe9e4da);
+  L.rect(X0, edge, 1.95, 2, WHITE).rect(X0, edge, -2, -1.95, WHITE).arc(-8, 8, 8.07, -half, half, 40, WHITE);
+  L.rect(edge, edge + .07, 2, 2.75, WHITE).rect(edge, edge + .07, -2.75, -2, WHITE);
   const sec = 28.96 / 2 * Math.PI / 180;
-  for (const s of [-1, 1]) {
-    const p = (r, o) => [-8 + r * Math.cos(s * sec) - o * Math.sin(s * sec), r * Math.sin(s * sec) + o * Math.cos(s * sec)];
-    L.quad([p(8.1, .06), p(112, .06), p(112, -.06), p(8.1, -.06)], C.line);
-  }
-  for (let d = 20; d <= 100; d += 10) L.arc(-8, 8 + d - .06, 8 + d + .06, -sec, sec, 24, C.line);
+  for (const s of [-1, 1]) { const p = (r, o) => [-8 + r * Math.cos(s * sec) - o * Math.sin(s * sec), r * Math.sin(s * sec) + o * Math.cos(s * sec)]; L.quad([p(8.1, .05), p(112, .05), p(112, -.05), p(8.1, -.05)], WHITE); }
+  for (let d = 20; d <= 100; d += 10) L.arc(-8, 8 + d - .05, 8 + d + .05, -sec, sec, 24, WHITE);
+  for (let d = 1; d < 36; d++) for (const s of [-1, 1]) L.rect(-d - .025, -d + .025, s > 0 ? 1.72 : -1.95, s > 0 ? 1.95 : -1.72, WHITE); // 1mごとの目盛り
   ground(L.mesh(flat), -8);
 
-  /* 芝生の数字（1枚の絵にまとめる） */
-  const nums = [20, 30, 40, 50, 60, 70, 80, 90, 100];
-  const numTex = canvasTex(1024, 64, g => {
-    g.fillStyle = '#fff'; g.font = '900 60px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    nums.forEach((n, i) => g.fillText(n, 56 + i * 112, 35, 108));
-  });
-  const np = [], nu = [];
-  nums.forEach((n, i) => {
-    const x0 = n + .5, x1 = n + 3, u0 = i * 112 / 1024, u1 = (i + 1) * 112 / 1024;
-    for (const zc of [-1.8]) {
-      const v = [[x0, zc - 2, u0, 0], [x0, zc + 2, u1, 0], [x1, zc + 2, u1, 1], [x1, zc - 2, u0, 1]];
-      for (const j of [0, 1, 2, 0, 2, 3]) { np.push(v[j][0], 0, v[j][1]); nu.push(v[j][2], v[j][3]); }
+  const nums = [20, 30, 40, 50, 60, 70, 80, 90, 100], np = [], nu = [];
+  const numTex = canvasTex(1024, 64, g => { g.fillStyle = '#f4f4ee'; g.font = '900 60px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; nums.forEach((n, i) => g.fillText(n, 56 + i * 112, 35, 108)); });
+  nums.forEach((n, i) => { const u0 = i * 112 / 1024, u1 = (i + 1) * 112 / 1024, v = [[n + .5, -3.8, u0, 0], [n + .5, .2, u1, 0], [n + 3, .2, u1, 1], [n + 3, -3.8, u0, 1]]; for (const j of [0, 1, 2, 0, 2, 3]) { np.push(v[j][0], 0, v[j][1]); nu.push(v[j][2], v[j][3]); } });
+  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(np, 3)); ng.setAttribute('uv', new THREE.Float32BufferAttribute(nu, 2));
+  ground(new THREE.Mesh(ng, new THREE.MeshBasicMaterial({ map: numTex, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide })), -7);
+
+  /* 線の先の、立っている芝の葉（近くで映る所だけ） */
+  { const p = [], n = [], c = [], k = new THREE.Color(); let i = 0, made = 0; const want = mobile ? 7000 : 12000;
+    while (made < want && i++ < want * 3) {
+      const z = -3 + rnd() * 5.6, x = -.25 + rnd() ** 1.6 * 3.4, r = Math.hypot(x + 8, z); if (Math.abs(z) < 2.03 ? r < 8.085 : x < edge + .09) continue; made++;
+      const a = rnd() * 6.28, h = .018 + rnd() * .026, w = .0022 + rnd() * .0018, lx = (rnd() - .5) * .024, lz = (rnd() - .5) * .024, dx = Math.cos(a) * w, dz = Math.sin(a) * w;
+      p.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx, h, z + lz); for (let q = 0; q < 3; q++) { n.push(0, 1, 0); k.setHSL(.235 + (made % 7) * .006, .5, (q == 2 ? .17 : .1) + (made % 5) * .008); c.push(k.r, k.g, k.b); }
     }
-  });
-  const ng = new THREE.BufferGeometry();
-  ng.setAttribute('position', new THREE.Float32BufferAttribute(np, 3)); ng.setAttribute('uv', new THREE.Float32BufferAttribute(nu, 2));
-  ground(new THREE.Mesh(ng, new THREE.MeshBasicMaterial({ map: numTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })), -7);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); }
 
-  /* まわりの景色。人は置かない */
-  const B = new Batch();
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-    B.box(150, 1.6, 3, [0xd9dde0, 0x2f86c9][i % 2], 45, .8 + i * 1.5, s * (52 + i * 3));
+  /* 観客席。人は置かない */
+  const seatTex = canvasTex(256, 256, (g, W) => {
+    g.fillStyle = '#aeb2b3'; g.fillRect(0, 0, W, W);
+    for (let r = 0; r < 8; r++) { const y = r * 32; g.fillStyle = '#7d8386'; g.fillRect(0, y + 25, W, 7); g.fillStyle = '#c9cccb'; g.fillRect(0, y + 22, W, 3);
+      for (let i = 0; i < 14; i++) { const x = 30 + i * 16; g.fillStyle = (i * 7 + r * 5) % 11 == 0 ? '#e8ecee' : i + r & 1 ? '#2d6da5' : '#2a6498'; g.fillRect(x, y + 4, 13, 15); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 14, 13, 5); }
+      g.fillStyle = '#c4c6c4'; g.fillRect(4, y + 8, 20, 6); }
+  }, true); seatTex.anisotropy = 4;
+  const st = { p: [], u: [] };
+  const slope = (a, b, c, d, w, h) => { for (const [q, u, v] of [[a, 0, 0], [b, w, 0], [c, w, h], [a, 0, 0], [c, w, h], [d, 0, h]]) { st.p.push(...q); st.u.push(u, v); } };
+  const B = new Batch(), xa = -50, xb = 134;
+  for (const s of [-1, 1]) {
+    const z0 = s * 53, z1 = s * 72; slope([xa, 2.4, z0], [xb, 2.4, z0], [xb, 14, z1], [xa, 14, z1], 23, 3);
+    B.box(xb - xa, 2.6, .5, 0xd4d6d2, 42, 1.3, z0).box(xb - xa, 20, .6, 0xb9bebd, 42, 10, s * 72.6).box(xb - xa, .5, 24, 0xe9ebe8, 42, 21.5, s * 63, s * -.09).box(xb - xa, 1.1, .3, 0x9ea6a8, 42, 22.4, s * 51.2);
+    for (let x = xa + 8; x < xb; x += 16) B.box(.5, 9.5, .5, 0x8f989b, x, 17, s * 68).box(.25, .5, 22, 0x8f989b, x, 21, s * 62, s * -.09);
   }
-  for (let i = 0; i < 6; i++) B.box(3, 1.6, 90, [0xd9dde0, 0xf0a03a][i % 2], 135 + i * 3, .8 + i * 1.5, 0);
-  for (const [x, z] of [[-25, 58], [115, 58], [-25, -58], [115, -58]]) B.box(1, 34, 1, 0xb9c0c4, x, 17, z).box(1.5, 5, 9, 0xffffff, x, 35, z);
-  for (let i = 0; i < 26; i++) {
-    const z = -95 + i * 7.6, h = 9 + (i * 37 % 7);
-    B.add(new THREE.ConeGeometry(4.6, h, 6), i % 2 ? 0x3f7d4a : 0x4c8c50, 165 + (i * 13 % 9), h / 2 + 4, z);
+  slope([140, 2.4, -46], [140, 2.4, 46], [159, 14, 46], [159, 14, -46], 11.5, 3); slope([-56, 2.4, -46], [-56, 2.4, 46], [-75, 14, 46], [-75, 14, -46], 11.5, 3);
+  B.box(.5, 2.6, 92, 0xd4d6d2, 140, 1.3, 0).box(.6, 14, 92, 0xb9bebd, 159.5, 7, 0).box(.5, 2.6, 92, 0xd4d6d2, -56, 1.3, 0);
+  // 大型の表示板（文字なし）
+  B.box(1.5, 9, 22, 0x2a2f35, 163, 21, -18).box(.2, 7.8, 20.6, 0x101820, 162.2, 21, -18).box(1, 17, 1, 0x7b8386, 163.5, 8.5, -25).box(1, 17, 1, 0x7b8386, 163.5, 8.5, -11);
+  for (const [x, z] of [[-54, 66], [138, 66], [-54, -66], [138, -66]]) {
+    B.cyl(.35, .7, 40, 0xb4bbbd, x, 20, z); for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) B.box(.5, 1.05, 1.05, 0xfdfdf4, x - Math.sign(x - 42) * .5, 38.5 + i * 1.35, z - 3.4 + j * 1.35); B.box(.4, 6, 9, 0x8d9598, x, 40.5, z);
   }
-  // 助走路わきの目印の旗（線の5m手前ごと）
-  for (const d of [5, 10, 15, 20, 25, 30]) B.box(.16, .34, .16, d === 5 ? 0xf0532a : 0xffffff, -d, .17, -2.8);
+  // 助走路わきの目印（線の5m手前ごと）
+  for (const d of [5, 10, 15, 20, 25, 30]) B.add(new THREE.ConeGeometry(.09, .3, 14), d === 5 ? 0xf0532a : 0xf2f0e8, -d, .16, -2.5).box(.24, .02, .24, d === 5 ? 0xc93f1a : 0xd8d6ce, -d, .012, -2.5);
+  // 助走路のわきの低い板（文字なし）。流れて見えるので速さが伝わる
+  for (let i = 0; i < 15; i++) B.box(2.3, .72, .06, [0xf2f0e8, 0x2a6498, 0xe2562c][i % 3], -40 + i * 2.5, .42, -5.2).box(.06, .8, .3, 0x5b6266, -41.2 + i * 2.5, .4, -5.3);
   scene.add(B.mesh(mat));
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(st.u, 2));
+  scene.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: seatTex, side: THREE.DoubleSide, color: 0xd8dcdc })));
 
-  /* ---- 選手 ---- */
-  const runner = new THREE.Group(); scene.add(runner);
-  const part = (fn) => { const b = new Batch(); fn(b); const m = b.mesh(mat); runner.add(m); return m; };
-  const limb = (r0, r1, len, color, extra) => part(b => {
-    b.add(new THREE.CylinderGeometry(r0, r1, len, 8), color, 0, -len / 2, 0);
-    b.add(new THREE.SphereGeometry(r1, 8, 6), color, 0, -len, 0); extra?.(b);
-  });
-  const TH = .45, SH = .45, UA = .29, FA = .29;
-  const torso = part(b => {
-    b.add(new THREE.CylinderGeometry(.19, .14, .5, 10).scale(.72, 1, 1), C.shirt, 0, .3, 0);
-    b.add(new THREE.SphereGeometry(.19, 10, 6).scale(.72, .4, 1), C.shirt, 0, .55, 0);
-    b.add(new THREE.CylinderGeometry(.15, .165, .17, 10).scale(.8, 1, 1), C.shorts, 0, .01, 0);
-    b.box(.215, .05, .28, 0xffffff, 0, .36, 0);
-    b.add(new THREE.CylinderGeometry(.055, .06, .1, 8), C.skin, .01, .64, 0);
-  });
-  const head = part(b => {
-    b.add(new THREE.SphereGeometry(.115, 12, 9).scale(1, 1.15, .92), C.skin, .015, .12, 0);
-    b.add(new THREE.SphereGeometry(.122, 12, 7, 0, 6.3, 0, 1.55).scale(1.02, 1.1, .97), C.hair, -.012, .145, 0, 0, 0, .3);
-    b.add(new THREE.SphereGeometry(.07, 8, 6), C.hair, -.125, .16, 0);
-    b.box(.03, .03, .035, C.skin, .13, .11, 0);
-    for (const s of [-1, 1]) b.box(.012, .025, .02, 0x1b1512, .117, .145, s * .042);
-  });
-  const legs = [1, -1].map(s => ({
-    z: s * .085,
-    up: limb(.088, .06, TH, C.skin, b => b.add(new THREE.CylinderGeometry(.1, .098, .24, 9), C.shorts, 0, -.1, 0)),
-    lo: limb(.06, .038, SH, C.skin, b => b.add(new THREE.CylinderGeometry(.046, .044, .13, 8), C.sock, 0, -.37, 0)),
-    foot: part(shoe)
-  }));
-  const arms = [1, -1].map(s => ({ z: s * .215, up: limb(.05, .04, UA, C.skin), lo: limb(.04, .03, FA, C.skin, b => b.add(new THREE.SphereGeometry(.045, 7, 6), C.skin, 0, -FA - .02, 0)) }));
+  /* 影：同じ形を太陽の向きに地面へつぶして描く。影の絵を別に作らないので軽い */
+  const shMat = new THREE.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: .46, depthWrite: false, side: THREE.DoubleSide, fog: false, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp });
+  const squash = new THREE.Matrix4().set(1, -SUN[0] / SUN[1], 0, 0, 0, 0, 0, 0, 0, -SUN[2] / SUN[1], 1, 0, 0, 0, 0, 1), shadows = [];
+  const shadowOf = src => { const m = new THREE.Mesh(src.geometry, shMat); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; ground(m, -5); shadows.push([m, src]); };
 
-  // 靴。原点が足首、つま先の先端がちょうど x=+TOE
-  function shoe(b) {
-    const side = (pts, w, color) => {
-      const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: w, bevelEnabled: true, bevelSize: .008, bevelThickness: .012, bevelSegments: 2, steps: 1 });
-      g.computeBoundingBox(); g.translate(0, 0, -w / 2);
-      b.add(g, color);
-    };
-    side([[-.075, -.08], [.165, -.08], [.182, -.066], [.18, -.058], [-.078, -.056]], .07, 0xffffff);
-    side([[-.07, -.052], [.17, -.052], [.172, -.036], [.13, -.012], [.06, .012], [.035, .04], [-.05, .045], [-.072, .01]], .056, 0xffd21f);
-    for (let i = 0; i < 4; i++) b.box(.012, .008, .066, 0xffffff, .055 + i * .022, .02 - i * .011, 0, 0, 0, -.42);
-    for (const s of [-1, 1]) b.box(.1, .018, .004, C.shirt, .03, -.024, s * .041, 0, 0, .5);
-  }
+  const poseBody = createAthlete(scene, mat, shadowOf);
+  const judge = createJudge(scene, mat, shadowOf), armRed = judge.arm(0xd4142a, .185), armWhite = judge.arm(0xf6f6f2, -.185);
 
   /* 槍（長さ2.6m、原点は握り） */
-  const spear = new Batch()
-    .add(new THREE.CylinderGeometry(.017, .011, 1.3, 7), C.spear, -.65, 0, 0, 0, 0, -Math.PI / 2)
-    .add(new THREE.CylinderGeometry(.013, .017, .95, 7), C.spear, .475, 0, 0, 0, 0, -Math.PI / 2)
-    .add(new THREE.ConeGeometry(.015, .35, 7), 0x7d8790, 1.12, 0, 0, 0, 0, -Math.PI / 2)
-    .add(new THREE.CylinderGeometry(.023, .023, .16, 8), C.grip, 0, 0, 0, 0, 0, -Math.PI / 2)
-    .add(new THREE.CylinderGeometry(.018, .018, .12, 7), C.shirt, -.8, 0, 0, 0, 0, -Math.PI / 2).mesh(mat);
-  spear.frustumCulled = false; scene.add(spear);
-  const TIP = 1.295;
+  const Q = -Math.PI / 2, spear = new Batch()
+    .add(new THREE.CylinderGeometry(.0155, .007, 1.3, 12), 0xe9e7df, -.65, 0, 0, 0, 0, Q).add(new THREE.CylinderGeometry(.011, .0155, .95, 12), 0xe9e7df, .475, 0, 0, 0, 0, Q)
+    .add(new THREE.ConeGeometry(.0125, .35, 12), 0x8e979d, 1.12, 0, 0, 0, 0, Q)
+    .add(new THREE.CylinderGeometry(.0162, .0162, .14, 12), 0xd4361a, .32, 0, 0, 0, 0, Q).add(new THREE.CylinderGeometry(.0145, .0135, .16, 12), 0xd4361a, -.42, 0, 0, 0, 0, Q);
+  for (let i = 0; i < 11; i++) spear.add(new THREE.TorusGeometry(.0165, .0062, 6, 12), i & 1 ? 0x23405f : 0x2b4e73, -.07 + i * .0125, 0, 0, 0, Math.PI / 2, 0);
+  const sp = spear.mesh(mat), TIP = 1.295; sp.frustumCulled = false; scene.add(sp); shadowOf(sp);
 
-  /* 影と、滑った跡 */
-  const shTex = canvasTex(64, 64, g => { const k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.5)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); });
-  const shGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shMat = new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false });
-  const shadow = () => ground(new THREE.Mesh(shGeo, shMat), -5);
-  const bodySh = shadow(), footSh = [shadow(), shadow()], spearSh = shadow();
-  footSh.forEach(m => m.scale.set(.42, 1, .2));
-  const skid = ground(new THREE.Mesh(new THREE.PlaneGeometry(1, .07).rotateX(-Math.PI / 2).translate(.5, 0, 0), new THREE.MeshBasicMaterial({ color: 0x173b58, transparent: true, opacity: .5, depthWrite: false })), -6);
+  /* 足もとのやわらかい影と、滑った跡 */
+  const blob = canvasTex(64, 64, g => { const k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.6)'); k.addColorStop(.5, 'rgba(0,0,0,.3)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); });
+  const bm = new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, fog: false });
+  const feet = [0, 1].map(() => { const m = ground(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), bm), -4); m.scale.set(.36, 1, .16); return m; });
+  const scuff = canvasTex(256, 32, g => { for (let i = 0; i < 260; i++) { const y = 4 + rnd() * 24, x = rnd() * 240; g.fillStyle = `rgba(14,24,36,${.1 + rnd() * .3})`; g.fillRect(x, y, 10 + rnd() * 70, .6 + rnd() * 1.3); } });
+  const skid = ground(new THREE.Mesh(new THREE.PlaneGeometry(1, .085).rotateX(-Math.PI / 2).translate(.5, 0, 0), new THREE.MeshBasicMaterial({ map: scuff, transparent: true, depthWrite: false })), -6);
 
-  /* ---- 審判：線の横、槍の飛ばない場所に立つ ---- */
-  const ref = new Batch();
-  ref.box(.13, .82, .14, 0xe9e4d4, 0, .43, -.1).box(.13, .82, .14, 0xe9e4d4, 0, .43, .1).box(.2, .06, .13, 0x333333, .03, .03, -.1).box(.2, .06, .13, 0x333333, .03, .03, .1);
-  ref.add(new THREE.CylinderGeometry(.2, .18, .6, 10).scale(.75, 1, 1), 0x1f4e79, 0, 1.12, 0).add(new THREE.SphereGeometry(.115, 10, 8).scale(1, 1.15, 1), 0xd9a77c, 0, 1.6, 0);
-  ref.add(new THREE.CylinderGeometry(.13, .13, .08, 10), 0xffffff, 0, 1.71, 0).box(.13, .02, .17, 0xffffff, 0, 1.68, .13);
-  ref.box(.1, .52, .1, 0x1f4e79, 0, 1.12, 0, 0, 0, 0);
-  const judge = ref.mesh(mat); judge.position.set(1.35, 0, -3.1); scene.add(judge);
-  const mkArm = color => {
-    const b = new Batch().add(new THREE.CylinderGeometry(.05, .045, .58, 8), 0x1f4e79, 0, .29, 0).add(new THREE.CylinderGeometry(.012, .012, .8, 6), 0x7a5a3a, 0, .92, 0);
-    for (let i = 0; i < 6; i++) b.box(.09, .34, .015, color, .055 + i * .088, 1.13, Math.sin(i * 1.1) * .035, 0, -Math.cos(i * 1.1) * .4, 0);
-    const m = b.mesh(mat); judge.add(m); return m;
-  };
-  const armRed = mkArm(0xe0182d), armWhite = mkArm(0xffffff);
-  armRed.position.set(.02, 1.36, .22); armWhite.position.set(.02, 1.36, -.22);
-
-  /* ---- 姿勢 ---- */
-  // 2本の骨で a から b へ届かせる（膝とひじの曲げ）
-  function reach(up, lo, ax, ay, bx, by, l1, l2, bend, z) {
-    const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy), (l1 + l2) * .999) || .001;
-    const base = Math.atan2(dx, -dy), k = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
-    const a1 = base + bend * k, kx = ax + Math.sin(a1) * l1, ky = ay - Math.cos(a1) * l1;
-    const a2 = Math.atan2(bx - kx, -(by - ky));
-    up.position.set(ax, ay, z); up.rotation.z = a1; lo.position.set(kx, ky, z); lo.rotation.z = a2;
-  }
-  const FOOT = .19, ANK = .088;
-  // 足首から先の、つま先までの長さを部品の実寸に合わせる
-  const footScale = legs.map(l => { l.foot.geometry.computeBoundingBox(); const m = l.foot.geometry.boundingBox.max.x; return FOOT / m; });
-  legs.forEach((l, i) => l.foot.scale.x = footScale[i]);
-
-  /** p: { x つま先の位置, phase 足の回転, v 速さ, brace 踏ん張りの度合い0-1, wobble, throwK 腕の振り0-1, held 槍を持っているか, idle } */
   function pose(p) {
-    const b = ease(p.brace), run = Math.min(1, p.v / 2.5) * (1 - b), amp = .1 + .055 * p.v;
-    const hipX = p.x - lerp(.42, .56 - p.wobble * .16, b), hipY = lerp(.9 - .02 * Math.cos(p.phase * 2) * run - .035 * run, .76, b);
-    const lean = lerp(-.05 - .02 * p.v * (1 - b), -.12 - p.wobble * .42, b); // rotation.z のマイナスが前傾
-    torso.position.set(hipX, hipY, 0); torso.rotation.z = lean;
-    const at = (x, y) => [hipX + x * Math.cos(lean) - y * Math.sin(lean), hipY + x * Math.sin(lean) + y * Math.cos(lean)];
-    const [nx, ny] = at(.01, .67); head.position.set(nx, ny, 0); head.rotation.z = lean * .3 - b * .25;
-    legs.forEach((l, i) => {
-      const ph = ((p.phase / (Math.PI * 2) + i * .5) % 1 + 1) % 1;
-      let fx, fy, rot;
-      if (ph < .42) { const k = ph / .42; fx = lerp(amp, -amp, k); fy = 0; rot = -Math.max(0, k - .6) * 1.3; }
-      else { const k = (ph - .42) / .58; fx = lerp(-amp, amp, ease(k)); fy = Math.sin(Math.PI * k) * (.12 + .055 * p.v); rot = lerp(-.55, .25, k) * Math.min(1, p.v / 3); }
-      // 立っているとき
-      const sx = i ? -.22 : .12;
-      fx = hipX + lerp(sx, fx, run); fy = lerp(0, fy, run); rot *= run;
-      // 踏ん張り：右足のつま先が、判定に使う位置 p.x にぴったり重なる
-      const tx = i ? hipX - .5 : p.x - FOOT, ty = i ? .05 + p.wobble * .28 : 0;
-      fx = lerp(fx, tx, b); fy = lerp(fy, ty, b); rot = lerp(rot, i ? -.6 - p.wobble * .5 : 0, b);
-      l.foot.position.set(fx, fy + ANK, l.z); l.foot.rotation.z = rot;
-      reach(l.up, l.lo, hipX, hipY - .02, fx, fy + ANK + .02, TH, SH, 1, l.z);
-      footSh[i].position.set(fx + .05, 0, l.z); footSh[i].visible = fy < .12;
-    });
-    const [shx, shy] = at(0, .53), th = ease(p.throwK), sw = Math.sin(p.phase) * run;
-    // 右腕：槍を耳の高さで持ち、離すと前へ振り抜く。踏ん張る間は両腕でバランスを取る
-    const w = p.wobble * Math.sin(p.time * 11);
-    let hx = shx - .4, hy = shy + .27;
-    if (th > 0) { const a = lerp(2.2, -.5, th); hx = shx + Math.cos(a) * .52; hy = shy + Math.sin(a) * .52; }
-    if (b > .6 && th >= 1) { hx = shx + .38 - p.wobble * .5; hy = shy - .2 + p.wobble * .45 + w * .2; }
-    reach(arms[0].up, arms[0].lo, shx, shy, hx, hy, UA, FA, p.held ? -1 : -1, arms[0].z);
-    const lx = lerp(lerp(.18, .24 + sw * .26, run), -.3 - p.wobble * .15, b), ly = lerp(lerp(-.42, -.2 + Math.abs(sw) * .1, run), .05 + p.wobble * .4 - w * .25, b);
-    reach(arms[1].up, arms[1].lo, shx, shy, shx + lx, shy + ly, UA, FA, -1, arms[1].z);
-    if (p.held) { spear.position.set(hx, hy + .05, arms[0].z); spear.rotation.set(0, 0, .16 + sw * .02); }
-    spearSh.visible = !p.held;
-    bodySh.position.set(hipX, 0, 0); bodySh.scale.set(1.25, 1, .75);
+    const o = poseBody(p);
+    o.feet.forEach((f, i) => { feet[i].position.set(f[0] + .05, 0, f[2]); feet[i].visible = f[1] < .16; });
+    if (p.held) { sp.position.set(...o.hand); sp.rotation.set(0, 0, o.pitch); }
   }
-
   /** 先端の位置で槍を置く */
-  function placeSpear(tipX, tipY, pitch, shake = 0) {
-    const a = pitch + shake;
-    spear.position.set(tipX - Math.cos(a) * TIP, tipY - Math.sin(a) * TIP, .2); spear.rotation.set(0, 0, a);
-    spearSh.position.set(tipX - Math.cos(a) * TIP, 0, .2); const s = 1 / (1 + tipY * .08); spearSh.scale.set(2 * s, 1, .25 * s);
-  }
-  function setSkid(x0, x1) { skid.visible = x1 > x0 + .01; if (skid.visible) { skid.position.set(x0 - .1, 0, legs[0].z); skid.scale.x = x1 - x0; } }
+  function placeSpear(tipX, tipY, pitch, shake = 0) { const a = pitch + shake; sp.position.set(tipX - Math.cos(a) * TIP, tipY - Math.sin(a) * TIP, .2); sp.rotation.set(0, 0, a); }
+  function setSkid(x0, x1) { skid.visible = x1 > x0 + .01; if (skid.visible) { skid.position.set(x0 - .12, 0, .06); skid.scale.x = x1 - x0; } }
   function setFlag(kind, k) { // kind: null | 'red' | 'white'
-    armRed.rotation.x = kind === 'red' ? lerp(2.9, 0, ease(k)) : 2.9;
-    armWhite.rotation.x = kind === 'white' ? lerp(-2.9, 0, ease(k)) : -2.9;
+    armRed.rotation.x = kind === 'red' ? lerp(3.02, .06, ease(k)) : 3.02; armWhite.rotation.x = kind === 'white' ? lerp(-3.02, -.06, ease(k)) : -3.02;
     armRed.scale.x = kind === 'red' ? 1 : .2; armWhite.scale.x = kind === 'white' ? 1 : .2; // 上げない旗は巻いておく
   }
 
-  /* ---- カメラ ---- */
+  /* 風の筋：速いときだけ、カメラのまわりをうっすら流れる */
+  const WN = 34, wp = new Float32Array(WN * 18), wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(wp, 3).setUsage(THREE.DynamicDrawUsage));
+  const wm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }), windM = ground(new THREE.Mesh(wg, wm), 5);
+  const seeds = Array.from({ length: WN }, () => { const a = rnd() * 6.28, r = 1.35 + rnd() * 2.2; return [rnd() * 14, Math.cos(a) * r, Math.sin(a) * r * .8]; });
+  function streaks(x, y, z, k, len) { // k: 濃さ0-1
+    windM.visible = k > .01; if (!windM.visible) return; wm.opacity = k * .3;
+    seeds.forEach(([s, dy, dz], i) => { const x0 = x + ((s - x * 1.6) % 14 + 14) % 14 - 1, yy = Math.max(.12, y + dy), zz = z + dz, o = i * 18, w = .006;
+      wp.set([x0, yy - w, zz, x0 + len, yy, zz, x0, yy + w, zz, x0, yy, zz - w, x0 + len, yy, zz, x0, yy, zz + w], o); });
+    wg.attributes.position.needsUpdate = true;
+  }
+
+  /* カメラ */
   const cp = new THREE.Vector3(), ct = new THREE.Vector3(), a = new THREE.Vector3(), bb = new THREE.Vector3();
   function look(px, py, pz, tx, ty, tz, fov, k = 1) {
     cp.lerp(a.set(px, py, pz), k); ct.lerp(bb.set(tx, ty, tz), k);
-    camera.fov = lerp(camera.fov, fov, k); camera.position.copy(cp); camera.lookAt(ct); camera.updateProjectionMatrix();
+    camera.fov = lerp(camera.fov, fov, k); camera.position.copy(cp); camera.lookAt(ct); camera.updateProjectionMatrix(); sky.position.set(cp.x, 0, cp.z);
   }
-
-  let ratio = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2), W = 1, H = 1;
+  let ratio = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2);
   function resize() {
-    const r = canvas.parentElement.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
+    const r = canvas.parentElement.getBoundingClientRect(), W = Math.max(1, r.width), H = Math.max(1, r.height);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   }
   resize();
   return {
-    pose, placeSpear, setSkid, setFlag, look, resize, renderer,
-    render: () => renderer.render(scene, camera),
+    pose, streaks, placeSpear, setSkid, setFlag, look, resize, renderer,
+    render() { scene.updateMatrixWorld(); for (const [m, s] of shadows) m.matrixWorld.multiplyMatrices(squash, s.matrixWorld); renderer.render(scene, camera); },
     /** 重い端末では、投げと投げの間に解像度を下げる */
     lighten() { const n = Math.max(.75, ratio * .8); if (n < ratio) { ratio = n; resize(); } }
   };

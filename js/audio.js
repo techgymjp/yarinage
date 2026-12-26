@@ -36,8 +36,22 @@ export function loadAudio() {
     make('thud', .5, (t, n, s) => { s.lp += (n - s.lp) * .08; return (tone(72 - 40 * t, t) + s.lp * 2.2) * Math.exp(-t * 15) + tone(27, t) * tone(210, t) * .16 * Math.exp(-t * 7); });
     make('good', .7, t => (tone(660, t) * Math.exp(-t * 6) + (t > .13 ? tone(990, t) * Math.exp(-(t - .13) * 5) : 0)) * .28);
     make('foul', .6, t => (Math.sign(tone(174, t)) * .13 + tone(174, t) * .2 + tone(130, t) * .22) * Math.exp(-t * 3.5));
+    make('heart', .42, t => (tone(58 - 30 * t, t) * Math.exp(-t * 20) + (t > .16 ? tone(50 - 24 * (t - .16), t - .16) * Math.exp(-(t - .16) * 22) * .75 : 0)) * 1.1);
+    make('air', 2, (t, n, s, r) => band(s, n, 620, .8, r) * .5);
     make('tap', .06, t => tone(520, t) * .25 * Math.exp(-t * 60));
   } catch { ctx = null; }
+}
+
+let air = null;
+/** 風の音。k は 0〜1 */
+export function wind(k) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (!air) {
+    if (k <= 0) return;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf.air; s.loop = true; f.type = 'lowpass'; g.gain.value = 0; s.connect(f).connect(g).connect(master); s.start(); air = { s, f, g };
+  }
+  const t = ctx.currentTime; air.g.gain.setTargetAtTime(k * k * .55, t, .06); air.f.frequency.setTargetAtTime(350 + 2600 * k, t, .08);
 }
 
 /** 指で触れたときに呼ぶ。ブラウザは触れるまで音を鳴らせない */
@@ -51,7 +65,7 @@ export function play(name, vol = 1, rate = 1) {
   s.onended = () => { live.delete(s); s.disconnect(); g.disconnect(); };
   s.start();
 }
-export function stopAll() { for (const s of live) try { s.stop(); } catch {} }
+export function stopAll() { wind(0); for (const s of live) try { s.stop(); } catch {} }
 export const isMuted = () => muted;
 export function setMuted(m) {
   muted = m; if (master) master.gain.value = m ? 0 : .8;

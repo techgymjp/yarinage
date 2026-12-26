@@ -35,14 +35,19 @@ function show(id, focus) {
 // title → ready → run → slide → flag → land → panel
 let state = 'title', throws = [], raf = 0, last = 0;
 let t0 = 0, phase = 0, stepN = 0, shot = null, clock = 0, wall = 0, pressed = null;
-let slow = 0, frames = 0;
+let slow = 0, frames = 0, beat = 0;
 
 const still = { x: TUNE.startX, phase: 0, v: 0, brace: 0, wobble: 0, throwK: 0, held: true, time: 0 };
 const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
-const runCam = (x, v) => world.look(x - 5.7, 2.4 + v * .03, 2.9, x + 3, .85, -.28, 54 + v * 1.1);
+// 速くなるほど、カメラが低く近くなり、視野が広がる
+function runCam(x, v) {
+  const k = Math.min(1, v / 7) ** 1.5, bob = k * Math.sin(phase * 2) * .035;
+  world.look(x - 5.1 + 1.75 * k, 2.15 - .95 * k + bob, 2.75 - .95 * k, x + 3.2, .95 - .05 * k + bob * .5, -.3 - .1 * k, 52 + 24 * k);
+  world.streaks(x - 2, 1.3, .6, (v - 3.4) / 3.2, .3 + v * .16);
+}
 
 function drawIdle(title) {
-  world.setSkid(0, 0); world.setFlag(null, 0);
+  world.setSkid(0, 0); world.setFlag(null, 0); world.streaks(0, 0, 0, 0, 0);
   if (title) {
     world.pose({ ...still, x: -4, v: 6.4, phase: 1.2 });
     world.look(-6.6, .75, 3.1, -3.9, 1.32, -.2, 46);
@@ -60,7 +65,7 @@ function ready() {
   drawIdle(false);
 }
 function start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-function stop() { cancelAnimationFrame(raf); raf = 0; }
+function stop() { cancelAnimationFrame(raf); raf = 0; snd.wind(0); }
 
 /* ---- 入力：押した時刻と離した時刻をそのまま使い、画面のコマ数に左右されないようにする ---- */
 const stamp = e => { const n = performance.now(); return e.timeStamp > 0 && Math.abs(n - e.timeStamp) < 250 ? e.timeStamp : n; };
@@ -85,7 +90,7 @@ function overrun() { // 離さないまま線に届いた
 function launch(x, v, thrown) {
   shot = { x, v, thrown, ...judge(x, v), crossed: false };
   state = 'slide'; clock = wall = 0; $('hud').dataset.mode = 'slide'; put('small', '');
-  if (thrown) snd.play('throw', .7);
+  snd.wind(0); world.streaks(0, 0, 0, 0, 0); beat = .5; if (thrown) snd.play('throw', .9);
   snd.play('skid', .8, .75);
 }
 const stage = $('stage');
@@ -121,12 +126,12 @@ function doRun(now, dt) {
   const n = Math.floor(phase / Math.PI);
   if (n > stepN) { stepN = n; snd.play('step', .35 + p.v * .08, .9 + p.v * .03 + (n & 1) * .05); }
   world.pose({ ...still, x: p.x, v: p.v, phase }); runCam(p.x, p.v);
-  put('small', ltr(p.v.toFixed(1) + ' m/s'));
+  snd.wind(Math.min(1, p.v / 7)); put('small', ltr(p.v.toFixed(1) + ' m/s'));
 }
 
 const sway = v => Math.max(0, 1 - v / 3.2); // 止まる寸前に前へよろける
 function poseShot(x, v, wob) {
-  world.pose({ x, v, phase, brace: wall / .22, wobble: wob, throwK: shot.thrown ? wall / .16 : 0, held: !shot.thrown, time: wall });
+  world.pose({ x, v, phase, brace: wall / .22, wobble: wob, throwK: shot.thrown ? Math.max(.01, wall / .26) : 0, held: !shot.thrown, time: wall });
   world.setSkid(shot.x, x);
 }
 function toeCam(x, v, k) {
@@ -147,6 +152,7 @@ function doSlide(dt) {
   s = slideAt(shot.x, shot.v, clock);
   const x = s.done ? shot.stopX : s.x;
   poseShot(x, s.v, sway(s.v)); flySpear(wall);
+  if (wall > beat) { beat += .62; snd.play('heart', .9); } // 滑っている間は鼓動だけが聞こえる
   toeCam(x, s.v, 1 - Math.exp(-dt * 16));
   if (x >= 0 && !shot.crossed) { shot.crossed = true; $('hud').dataset.mode = 'foul'; snd.play('foul', .9); }
   const c = Math.max(1, Math.ceil(Math.abs(x) * 100 - 1e-9));
@@ -163,16 +169,22 @@ function doFlag(dt) {
   else world.look(-2.7, 1.55, 3.9, .5, 1.15, -1.4, 54, 1 - Math.exp(-dt * 11));
   if (clock > (shot.foul ? 1.15 : 1.35)) {
     if (shot.foul) return finish();
-    state = 'land'; clock = Math.max(0, shot.flight.time - .6); shot.stuck = 0; $('hud').dataset.mode = 'land'; put('big', '');
+    state = 'land'; clock = Math.max(0, shot.flight.time - 1.45); shot.stuck = 0; $('hud').dataset.mode = 'land'; put('big', '');
   }
 }
 
 function doLand(dt) {
   clock += dt;
   const f = shot.flight, x = shot.x + f.range, s = spearAt(shot.x, f, clock);
-  world.look(x - 6.2, 2.1, 3.1, x - .4, .75, .2, 50);
-  if (clock < f.time) return world.placeSpear(s.x, s.y, s.pitch, Math.sin(clock * 75) * .008);
-  if (!shot.stuck) { shot.stuck = 1; snd.play('thud'); put('big', metres(shot.distance)); $('hud').dataset.mode = 'mark'; }
+  if (clock < f.time) { // 槍のすぐ後ろを、いっしょに飛ぶ
+    const near = Math.max(0, 1 - (f.time - clock) / .5);
+    world.look(s.x - 4.6 + near * .6, Math.max(1.15, s.y + .55), 1.5 + near * .9, s.x + .5, Math.max(.6, s.y - .75), .2, 66);
+    world.streaks(s.x - 4, s.y + .3, .8, .9, 1.6); snd.wind(.85);
+    world.placeSpear(s.x, s.y, s.pitch, Math.sin(clock * 75) * .008);
+    return put('big', metres(Math.max(0, s.x)));
+  }
+  world.look(x - 4.9, 1.75, 2.8, x - .3, .7, .2, 50, shot.stuck ? 1 - Math.exp(-dt * 7) : .35);
+  if (!shot.stuck) { snd.wind(0); world.streaks(0, 0, 0, 0, 0); shot.stuck = 1; snd.play('thud'); put('big', metres(shot.distance)); $('hud').dataset.mode = 'mark'; }
   const e = clock - f.time;
   world.placeSpear(x + .1, -.12, s.pitch, Math.sin(e * 60) * .05 * Math.exp(-e * 5));
   if (e > .95) finish();
@@ -188,6 +200,7 @@ function finish() {
 function showThrow() {
   const s = $('throwScreen'); s.dataset.foul = shot.foul;
   put('tMain', shot.foul ? t.foul : metres(shot.distance)); put('tGap', gapText(shot));
+  $('tBest').hidden = shot.foul || throws.length < 2 || bestOf() !== shot;
   put('tCount', `${throws.length} / 3`); show('throwScreen', 'next');
 }
 const bestOf = () => throws.filter(r => !r.foul).sort((a, b) => b.distance - a.distance)[0];

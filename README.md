@@ -9,7 +9,9 @@
 |---|---|
 | `js/physics.js` | 走る速さ・滑る距離・飛ぶ距離の計算と、調整用の数値（`TUNE`） |
 | `js/main.js` | 操作、1投の流れ、結果、シェア |
-| `js/scene.js` | 競技場、選手、カメラ |
+| `js/scene.js` | 競技場、槍、影、カメラ |
+| `js/athlete.js` | 選手と審判の体、動き |
+| `js/geo.js` | 曲面や質感を作る道具 |
 | `js/audio.js` | 効果音（読み込み中にすべて作る） |
 | `js/i18n.js` | 20言語の文言 |
 | `vendor/` | three.js 0.185.0（MIT） |
