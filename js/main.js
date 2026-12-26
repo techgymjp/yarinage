@@ -66,7 +66,7 @@ function ready(keepWind = false) {
   show(null); $('hud').dataset.mode = 'ready';
   put('count', `${throws.length + 1} / 3`); put('big', t.hold); put('small', '');
   put('dist', ''); $('dist').className = ''; $('split').hidden = true;
-  angle = TUNE.angleStart; turning = 0; trail = []; $('hud').dataset.input = ''; snd.wake(calm);
+  angle = TUNE.angleStart; turning = 0; trail = []; $('hud').dataset.input = $('hud').dataset.hint = ''; snd.wake(calm);
   if (!keepWind) wind = (Math.random() < .5 ? -1 : 1) * Math.round(3 + Math.random() * (TUNE.windMax * 10 - 3)) / 10; // 投げるたびに変わる
   $('windArrow').style.transform = wind < 0 ? 'rotate(180deg)' : ''; put('windNum', ltr(Math.abs(wind).toFixed(1) + ' m/s')); put('windWord', wind < 0 ? t.head : t.tail); showAngle();
   drawIdle(false); start();
@@ -91,6 +91,10 @@ function release(id, time, point) {
   if (p.x >= 0) return overrun();
   if (p.v < TUNE.minSpeed) return ready(true); // うっかり触れただけなら1投に数えない
   const f = point ? readFlick(trail, { t: time, ...point }) : { deg: angle, power: TUNE.keyPower };
+  if (point && !f.ok) { // はじいていないので投げない。1投に数えず、はじき方を知らせて走り出しに戻る
+    ready(true); put('big', t.flick); $('hud').dataset.hint = 'flick';
+    return setTimeout(() => { if (state === 'ready') { put('big', t.hold); $('hud').dataset.hint = ''; } }, 1600);
+  }
   angle = Math.max(TUNE.angleMin, Math.min(TUNE.angleMax, f.deg)); if (f.from) showTrail(f.from, point);
   launch(p.x, p.v, true, f.power);
 }

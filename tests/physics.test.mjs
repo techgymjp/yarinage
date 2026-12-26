@@ -45,7 +45,7 @@ test('強く投げるほど遠くへ飛び、止まりにくい', () => {
 });
 test('フリックの向きが角度、速さと長さが強さになる', () => {
   assert.equal(swipe(.1, -.1, 90).deg, 34); assert.equal(swipe(-.1, -.1, 90).deg, 34);
-  assert.ok(swipe(.02, -.2, 90).deg > 50); assert.ok(swipe(.2, -.02, 90).deg < TUNE.flatBelow);
+  assert.ok(swipe(.02, -.2, 90).deg > 50); assert.ok(!swipe(.05, .1, 90).ok); assert.ok(swipe(.2, -.02, 90).deg < TUNE.flatBelow);
   assert.ok(swipe(.1, -.1, 60).power > swipe(.1, -.1, 180).power); assert.ok(swipe(.14, -.14, 120).power > swipe(.05, -.05, 43).power);
   const still = readFlick([{ t: 900, x: .5, y: .5 }], { t: 1000, x: .5, y: .5 }); assert.ok(!still.ok && still.power === 0);
   assert.deepEqual(swipe(.1, -.12, 100), swipe(.1, -.12, 100));

@@ -101,3 +101,4 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 .sheet .buttons { position: sticky; bottom: 0; padding: 12px 0 calc(env(safe-area-inset-bottom) + 20px); background: var(--paper); }
 #rList span { text-align: end; }
 #rList b { text-align: start; }
+[data-mode=ready][data-hint=flick] #big { background: #ffd21f; color: var(--ink); font-size: 28px; }

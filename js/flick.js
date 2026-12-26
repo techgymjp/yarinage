@@ -15,7 +15,8 @@ export function readFlick(samples, up) {
     if (d > length) { length = d; from = p; }
     speed = Math.max(speed, d / Math.max(dt, 24) * 1000);
   }
-  if (!from || length < .035 || speed < .35) return { ok: false, deg: TUNE.weakAngle, power: 0, length: 0, speed: 0 };
+  // 指を離しただけ、下へ動かしただけなら、投げたことにしない
+  if (!from || length < .035 || speed < .35 || from.y - up.y < .01) return { ok: false, deg: TUNE.weakAngle, power: 0, length: 0, speed: 0 };
   const raw = Math.max(0, Math.atan2(from.y - up.y, Math.abs(up.x - from.x)) * 180 / Math.PI);
   const power = clamp(.65 * clamp((speed - .4) / 2) + .35 * clamp((length - .04) / .13));
   return { ok: true, deg: Math.round(raw * .62 + 6), power: Math.round(power * 100) / 100, length, speed, from };

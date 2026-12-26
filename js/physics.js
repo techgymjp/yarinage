@@ -9,7 +9,7 @@ export const TUNE = {
   brakeWeak: 7.4,     // 弱く投げたときの踏ん張る力 (m/s²)。小さくすると長く滑る
   brakeStrong: 5.5,   // 最も強く投げたとき。体が流れて止まりにくい
   weakThrow: 0.74,    // 最も弱く投げたときの、槍の速さの割合（最も強いときが1）
-  weakAngle: 30,      // はじかずに離したときの角度
+  weakAngle: 30,      // 走っている間に槍を構える角度
   keyPower: 0.8,      // スペースキーで投げるときの強さ
   spearBase: 15,      // 槍が離れる速さ = spearBase + spearGain × 走る速さ
   spearGain: 2.15,
