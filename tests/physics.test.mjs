@@ -88,8 +88,9 @@ test('全言語に文言がそろっている', () => { assert.equal(LANGS.lengt
 test('大会：滑りやすさは倍率どおりで、通過の線はどの大会でも届く', () => {
   for (const [i, m] of MEETS.entries()) {
     const k = tuneOf(i); assert.ok(Math.abs(slideDistance(6, .5, k) / slideDistance(6, .5) - m.slip) < 1e-9);
-    let best = 0; for (let t = 2; t < 9; t += .02) { const p = runAt(t, k); if (p.x < 0) { const r = judge(p.x, p.v, 34, -m.wind, 1, k); if (r.ok) best = Math.max(best, r.distance); } }
-    assert.ok(best > m.bar, `${i}: ${best}`); if (i) assert.ok(m.bar > MEETS[i - 1].bar);
+    const reach = (wind, far = 0) => { let best = 0; for (let t = 2; t < 9; t += .01) { const p = runAt(t, k); if (p.x < 0) for (const a of [28, 31, 34, 37]) { const r = judge(p.x, p.v, a, wind, 1, k); if (r.ok && r.gapCm >= far) best = Math.max(best, r.distance); } } return best; };
+    assert.ok(reach(0) > m.bar, `${i} 無風で届く`); if (i !== 3) assert.ok(reach(-m.wind) > m.bar, `${i} 向かい風でも届く`); // 海辺だけは風を待つ大会
+    assert.ok(reach(0, [1000, 600, 300, 200, 120][i]) < m.bar, `${i} 線から遠いと届かない`); if (i) assert.ok(m.bar > MEETS[i - 1].bar);
     for (const a of [0, .3, .7, .999]) for (const b of [0, .999]) assert.ok(Math.abs(windOf(i, a, b)) <= m.wind && windOf(i, a, b) !== 0);
   }
 });
@@ -99,5 +100,5 @@ test('今日の1投：同じ日なら同じ条件で、大会はひととおり�
 });
 test('連続日数と、大会の進み方', () => {
   assert.equal(useDaily({}, new Date(2026, 11, 30)), 1); assert.equal(useDaily({}, new Date(2026, 11, 31)), 2); assert.equal(useDaily({}, new Date(2027, 0, 1)), 3); assert.ok(todays('270101') && !todays('270102')); assert.equal(useDaily({}, new Date(2027, 0, 5)), 1);
-  assert.equal(progress().open, 1); record(0, 44.99); assert.equal(progress().open, 1); record(0, 45); assert.equal(progress().open, 2); record(0, 30); assert.equal(progress().best[0], 45);
+  assert.equal(progress().open, 1); record(0, MEETS[0].bar - .01); assert.equal(progress().open, 1); record(0, MEETS[0].bar); assert.equal(progress().open, 2); record(0, 30); assert.equal(progress().best[0], MEETS[0].bar);
 });

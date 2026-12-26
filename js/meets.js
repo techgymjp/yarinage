@@ -2,12 +2,14 @@
 import { TUNE } from './physics.js';
 
 /** slip: 滑る距離の倍率、wind: 風の強さの上限(m/s)、bar: 通過に必要な距離(m)、clap: 手拍子の大きさ */
+// 通過の距離の目安：全力（100%）・約34度・無風で投げたとき、線から何m以内で止まれば届くか
+//   校庭 9m、競技場 5m、雨 2.4m、海辺 1.7m、決勝 1m
 export const MEETS = [
-  { slip: 1.2, wind: 2, bar: 45, clap: .2 },  // 放課後の校庭（土）
-  { slip: 1, wind: 3, bar: 54, clap: .75 },   // 市の競技場（基準）
-  { slip: 1.5, wind: 2, bar: 58, clap: .45 }, // 雨の記録会
-  { slip: 1, wind: 6, bar: 62, clap: .3 },    // 海辺の大会（強い風）
-  { slip: 1, wind: 3, bar: 70, clap: 1.3 }    // 夜の決勝
+  { slip: 1.2, wind: 2, bar: 62, clap: .2 },  // 放課後の校庭（土）
+  { slip: 1, wind: 3, bar: 70, clap: .75 },   // 市の競技場（基準）
+  { slip: 1.5, wind: 2, bar: 71, clap: .45 }, // 雨の記録会
+  { slip: 1, wind: 6, bar: 75, clap: .3 },    // 海辺の大会（強い風）
+  { slip: 1, wind: 1, bar: 76, clap: 1.3 }    // 夜の決勝
 ];
 export const CITY = 1;
 /** その大会での計算用の数値 */
