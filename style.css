@@ -28,7 +28,6 @@ button:disabled { opacity: .75; cursor: default; }
 #big:empty, #small:empty { display: none; }
 #small { width: fit-content; margin: 62px auto 0; padding: 2px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 20px; font-variant-numeric: tabular-nums; }
 [data-mode=foul] #big { background: var(--red); color: #fff; font-size: 24px; padding-inline: 14px; }
-[data-mode=mark] #big { font-size: 46px; }
 [data-mode=ready] #big { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 12vh); margin: 0 auto; background: var(--hot); color: #fff; font-size: 23px; max-width: calc(100% - 32px); }
 
 /* タイトル、遊び方、結果 */
@@ -58,4 +57,47 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 #toast { min-height: 1.5em; margin: 6px 0 -8px; font-size: 15px; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 @media (max-height: 620px) { h1 { margin-top: 0; } .card { padding: 12px; } .gap, #rList { margin-bottom: 8px; } }
 #tBest { width: fit-content; margin: 6px auto 0; padding: 2px 14px; border-radius: 8px; background: #ffd21f; }
-[data-mode=land] #big { font-size: 40px; }
+
+/* 風と角度 */
+#wind { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translateX(-50%); min-height: 44px; padding: 5px 12px; border-radius: 12px; background: var(--paper); line-height: 1.25; }
+#wind div { display: flex; direction: ltr; align-items: center; justify-content: center; gap: 6px; min-height: 34px; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#wind svg { width: 22px; fill: none; stroke: var(--hot); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+#wind span { display: none; font-size: 15px; padding-bottom: 3px; }
+[data-mode=ready] #wind span { display: block; }
+#angle { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 74px); display: flex; direction: ltr; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 12px; background: var(--paper); font-size: 22px; font-variant-numeric: tabular-nums; }
+#angle svg { width: 48px; fill: none; stroke: #9fb2c1; stroke-width: 2; stroke-linecap: round; }
+#angle .arc { stroke: #35a04a; stroke-width: 6; stroke-linecap: butt; }
+#angle #angleLine { stroke: var(--ink); stroke-width: 3.6; transform-origin: 5px 40px; }
+#angle b { min-width: 2.1em; text-align: end; }
+#angle[data-low=true] { background: var(--red); color: #fff; }
+#angle[data-low=true] #angleLine { stroke: #fff; }
+#small { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 74px); margin: 0; }
+:is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #wind { display: none; }
+
+/* 上に槍、下につま先 */
+#split { position: absolute; left: 0; right: 0; top: 46%; height: 5px; margin-top: -2px; background: var(--paper); }
+#dist { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translateX(-50%); width: max-content; max-width: 62%; padding: 2px 14px; border-radius: 12px; background: var(--paper); font-size: 27px; font-weight: 900; line-height: 1.35; font-variant-numeric: tabular-nums; }
+#dist:empty { display: none; }
+#dist.fixed { background: #ffd21f; }
+#dist.bad { background: var(--red); color: #fff; font-size: 18px; }
+#dist.lost { background: var(--red); color: #fff; text-decoration: line-through; text-decoration-thickness: 3px; }
+:is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #big { position: absolute; left: 16px; right: 16px; top: calc(46% + 14px); margin: 0 auto; }
+#tInfo { margin: -8px 0 14px; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* フリックの結果：角度と強さ */
+[data-mode=ready] #angle, [data-mode=run] #angle { display: none; }
+[data-mode=run][data-input=key] #angle { display: flex; }
+[data-mode=run] :is(#power, #powerNum) { display: none; }
+:is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #angle { right: auto; left: 50%; top: calc(46% - 58px); transform: translateX(-50%); padding: 3px 12px; font-size: 19px; gap: 8px; }
+:is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #angle svg { width: 38px; }
+#power { width: 84px; height: 14px; border-radius: 7px; background: #cfdbe4; overflow: hidden; }
+#powerBar { display: block; height: 100%; background: var(--hot); transform-origin: left; }
+#trail { position: absolute; height: 9px; margin-top: -4px; border-radius: 5px; background: linear-gradient(90deg, transparent, #ffd21f); transform-origin: 0 50%; opacity: 0; }
+:is([data-mode=ready], [data-mode=run]) #big { position: absolute; left: 16px; right: 16px; bottom: 30vh; margin: 0 auto; background: var(--hot); color: #fff; font-size: 23px; max-width: calc(100% - 32px); }
+[data-mode=run] #big { background: #ffd21f; color: var(--ink); font-size: 28px; }
+.sheet { padding-bottom: 0; }
+.sheet ol { font-size: 17px; line-height: 1.5; }
+.sheet li { margin-bottom: 10px; }
+.sheet .buttons { position: sticky; bottom: 0; padding: 12px 0 calc(env(safe-area-inset-bottom) + 20px); background: var(--paper); }
+#rList span { text-align: end; }
+#rList b { text-align: start; }

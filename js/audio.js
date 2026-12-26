@@ -1,4 +1,6 @@
 // 効果音は読み込み画面の間にすべて波形まで作り終える（通信も、遊んでいる間の計算もない）。
+import { composeMusic } from './music.js';
+let music = null, players = null;
 let ctx = null, master = null, muted = false;
 const buf = {}, live = new Set();
 try { muted = localStorage.getItem('yarinage.muted') === '1'; } catch {}
@@ -20,7 +22,7 @@ function band(st, x, f, q, r) {
 }
 const TAU = Math.PI * 2, tone = (f, t) => Math.sin(TAU * f * t);
 
-export function loadAudio() {
+export async function loadAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
@@ -39,8 +41,22 @@ export function loadAudio() {
     make('heart', .42, t => (tone(58 - 30 * t, t) * Math.exp(-t * 20) + (t > .16 ? tone(50 - 24 * (t - .16), t - .16) * Math.exp(-(t - .16) * 22) * .75 : 0)) * 1.1);
     make('air', 2, (t, n, s, r) => band(s, n, 620, .8, r) * .5);
     make('tap', .06, t => tone(520, t) * .25 * Math.exp(-t * 60));
-  } catch { ctx = null; }
+  } catch { ctx = null; return; }
+  try { music = await composeMusic(); buf.win = music.win; buf.lose = music.lose; } catch (e) { console.warn('BGM', e); }
 }
+
+/** BGMの重なり方。[低音, 太鼓, 旋律] の音量と、曲の速さ */
+export function mix(low, drums, lead, fade = .25, rate = 1) {
+  if (!ctx || !music || ctx.state !== 'running') return;
+  if (!players) {
+    if (!(low + drums + lead)) return;
+    const at = ctx.currentTime + .05;
+    players = music.stems.map(b => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(master); s.start(at); return { s, g }; });
+  }
+  const t = ctx.currentTime; players.forEach((p, i) => { p.g.gain.setTargetAtTime([low, drums, lead][i], t, fade); p.s.playbackRate.setTargetAtTime(rate, t, .3); });
+}
+/** 画面を離れたら全部止め、戻ったら続きから鳴らす */
+export function sleep(on) { if (!ctx) return; if (on) ctx.suspend().catch(() => {}); else if (players || air) ctx.resume().catch(() => {}); }
 
 let air = null;
 /** 風の音。k は 0〜1 */
@@ -55,7 +71,7 @@ export function wind(k) {
 }
 
 /** 指で触れたときに呼ぶ。ブラウザは触れるまで音を鳴らせない */
-export function wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+export function wake(then) { if (!ctx) return; if (ctx.state !== 'running') ctx.resume().then(() => then?.()).catch(() => {}); else then?.(); }
 
 export function play(name, vol = 1, rate = 1) {
   if (!ctx || muted || ctx.state !== 'running' || !buf[name]) return;

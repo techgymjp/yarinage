@@ -1,28 +1,66 @@
 // 選手と審判。姿勢は骨の位置から計算する。
 import * as THREE from '../vendor/three.module.min.js';
-import { Batch, Limb, surf, body, curve, joint, lerp, clamp, ease, canvasTex } from './geo.js';
+import { Batch, Limb, surf, body, curve, joint, lerp, clamp, ease, canvasTex, softMat, random } from './geo.js';
 
-const SKIN = 0xa8693f, SKIN2 = 0x99592f, HAIR = 0x1b1310, SHIRT = 0xe2401c, SHIRT2 = 0x8f2210, SHORTS = 0x18233b, SOCK = 0xf2f2ee;
+const SKIN = 0x9c6547, SKIN2 = 0x8a543a, HAIR = 0x1b1310, SHIRT = 0xe2401c, SHIRT2 = 0x8f2210, SHORTS = 0x18233b, SOCK = 0xf2f2ee;
 export const FOOT = .19, ANK = .088;
 const TH = .45, SH = .45, UA = .29, FA = .28;
 
 const LEG = [[0, .09, .1, .092], [.3, .09, .088, .086], [.7, .069, .064, .066], [.93, .06, .05, .056], [1.05, .056, .05, .054], [1.27, .046, .079, .06], [1.5, .042, .063, .051], [1.8, .033, .037, .035], [2.05, .034, .04, .034]];
-const ARM = [[0, .05, .05, .05], [.18, .056, .054, .056], [.5, .046, .042, .043], [.85, .035, .034, .034], [1, .035, .034, .036], [1.22, .042, .038, .042], [1.6, .031, .028, .033], [2, .022, .02, .027]];
+const ARM = [[-.19, .012, .012, .012], [-.17, .026, .026, .026], [-.1, .047, .048, .047], [.03, .058, .058, .056], [.2, .056, .055, .054], [.34, .047, .045, .044], [.55, .049, .046, .042], [.85, .036, .036, .034], [1, .035, .035, .037], [1.22, .042, .039, .043], [1.6, .031, .028, .033], [2, .022, .02, .027]];
 
-const HEAD = [[-.02, .02, .05, .04, 0], [.0, .05, .055, .046, .012], [.025, .078, .058, .054, .014], [.06, .083, .07, .062, .012], [.1, .082, .085, .068, .01], [.145, .086, .097, .073, .006], [.185, .08, .096, .07, .002], [.215, .06, .076, .055, 0], [.232, .032, .042, .03, 0], [.238, 0, 0, 0, 0]];
-function headInto(b, skin, hair) {
-  const line = p => p[1] > .185 - Math.max(0, .05 - p[0]) * 1.05 && p[1] > .055;
-  b.add(body(HEAD, 34, 30, p => line(p) ? hair : skin, p => {
-    if (line(p)) { const k = 1.035 + .012 * Math.sin(p[0] * 210) * Math.sin(p[1] * 190) * Math.sin(p[2] * 200); return [p[0] * k, p[1] + (p[1] > .15 ? .004 : 0), p[2] * k]; }
-    if (p[0] > .04 && Math.abs(p[1] - .118) < .014) p[0] -= .007; // 目のくぼみ
-    return p;
-  }), null);
-  b.add(surf(8, 12, (u, v) => { const r = lerp(.005, .0135, u) * Math.sin(Math.min(1, (1 - u) * 5 + .15) * 1.5); return [.093 + u * .013 + Math.cos(v) * r, .122 - u * .042, Math.sin(v) * r]; }, () => skin), null);
-  for (const s of [-1, 1]) {
-    b.ball(.0125, .6, .62, 1.05, 0xf4efe8, .083, .118, s * .029).ball(.006, .5, 1, 1, 0x1a100c, .0895, .118, s * .0295);
-    b.box(.006, .0045, .027, hair, .0925, .136, s * .03, 0, 0, 0).ball(.02, .75, 1.35, .35, skin, -.004, .108, s * .074);
+const bump = (p, y, z, sy, sz) => Math.exp(-(((p[1] - y) / sy) ** 2) - ((Math.abs(p[2]) - z) / sz) ** 2);
+// 筋肉の起伏。s は付け根0・関節1・先2、v は前が0
+const g1 = (a, b, w) => Math.exp(-(((a - b) / w) ** 2)), turn = (v, c, w) => { let d = Math.abs(v - c) % 6.2832; if (d > Math.PI) d = 6.2832 - d; return Math.exp(-((d / w) ** 2)); };
+const legRelief = (s, v) => 1 + .05 * g1(s, .74, .13) * (turn(v, .75, .4) + turn(v, 5.53, .4)) - .035 * g1(s, .55, .28) * turn(v, 0, .3) + .05 * g1(s, 1, .06) * turn(v, 0, .55) - .05 * g1(s, 1.0, .07) * turn(v, Math.PI, .6)
+  + .055 * g1(s, 1.27, .15) * (turn(v, 2.55, .42) + turn(v, 3.73, .42)) - .05 * g1(s, 1.3, .2) * turn(v, Math.PI, .22) - .03 * g1(s, 1.4, .3) * turn(v, .5, .3) + .05 * g1(s, 1.85, .2) * turn(v, Math.PI, .3);
+const armRelief = (s, v) => 1 - .05 * g1(s, .36, .06) + .05 * g1(s, .56, .16) * (turn(v, 0, .7) + turn(v, Math.PI, .7)) - .06 * g1(s, .5, .25) * (turn(v, 1.57, .3) + turn(v, 4.71, .3)) + .04 * g1(s, 1.2, .15) * turn(v, 1.2, .6);
+const clothRelief = (s, v) => 1 + .022 * Math.sin(v * 5 + s * 9) * clamp(s * 3) + .016 * Math.sin(v * 9 - s * 13) * clamp(s * 2);
+
+/* 頭。顔の起伏は形に、眉・唇・髪の生え際は絵にする */
+const HEAD = curve([[-.03, .024, .05, .043, .002], [-.008, .05, .052, .044, .01], [.012, .073, .054, .046, .014], [.04, .08, .061, .056, .012], [.075, .083, .078, .064, .008], [.115, .084, .094, .069, .004], [.155, .085, .099, .072, .001], [.19, .076, .093, .068, -.002], [.215, .056, .073, .052, -.004], [.23, .032, .044, .031, -.006], [.236, 0, 0, 0, -.007]]);
+const warp = v => v - .55 * Math.sin(v); // 顔の側に点を多く集める
+const hairline = x => x > .045 ? .184 - (.075 - x) * .25 : x > .014 ? lerp(.118, .172, (x - .014) / .031) : x > -.022 ? .122 : lerp(.122, .05, clamp((-.022 - x) / .05));
+function headPoint(u, v) {
+  const y = lerp(-.03, .236, 1 - (1 - u) ** 1.12), a = warp(v), c = Math.cos(a), [f, b, w, o] = HEAD(y), p = [c * (c > 0 ? f : b) + o, y, Math.sin(a) * w];
+  const h = clamp((p[1] - hairline(p[0])) / .01); p[0] *= 1 + .03 * h; p[2] *= 1 + .035 * h; p[1] += .004 * h * clamp((y - .15) / .05);
+  if (c > .15) {
+    const t = clamp((.13 - y) / .047), under = y < .08 ? Math.exp(-(((.08 - y) / .0055) ** 2)) : 1;
+    p[0] += .0245 * t ** 1.15 * under * Math.exp(-((p[2] / (.0075 + .005 * t)) ** 2)) + .007 * bump(p, .081, .0125, .006, .006)
+      - .0125 * bump(p, .117, .031, .0115, .0155) + .005 * bump(p, .136, .026, .007, .022) + .004 * bump(p, .092, .045, .015, .014)
+      + .0045 * bump(p, .058, 0, .0045, .019) + .006 * bump(p, .0465, 0, .0048, .016) - .003 * bump(p, .0525, 0, .0018, .02) - .005 * bump(p, .036, 0, .006, .02) + .007 * bump(p, .016, 0, .011, .018);
   }
-  b.ball(.017, .4, .22, 1.05, 0x7d3a2c, .089, .056, 0).ball(.016, .4, .24, .9, 0x8f4636, .0885, .049, 0);
+  return p;
+}
+function headTexture(skin, hair) {
+  const W = 256, n = new THREE.Color(), rnd = random(5), S = new THREE.Color(skin), D = new THREE.Color(hair), LIP = new THREE.Color(0x7c3f34), BL = new THREE.Color(0x9a4a38);
+  return Object.assign(canvasTex(W, W, g => {
+    const im = g.createImageData(W, W);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const p = headPoint(i / (W - 1), j / (W - 1) * Math.PI * 2), front = p[0] > .03, q = (j * W + i) * 4, grain = rnd();
+      n.copy(S).multiplyScalar(.95 + grain * .1);
+      if (front) {
+        n.lerp(BL, .3 * bump(p, .082, .042, .016, .018) + .22 * bump(p, .085, 0, .012, .012));
+        n.lerp(LIP, .8 * clamp(1.5 * (bump(p, .0575, 0, .0042, .0185) + bump(p, .0465, 0, .0048, .0165)))); n.multiplyScalar(1 - .6 * bump(p, .0522, 0, .0013, .02));
+        n.multiplyScalar(1 - .32 * bump(p, .119, .031, .0085, .014)); n.multiplyScalar(1 - .5 * bump(p, .0755, .0085, .0024, .0035));
+        const arch = .1375 - (Math.abs(p[2]) - .03) ** 2 * 9; n.lerp(D, .88 * clamp(1.4 * Math.exp(-(((p[1] - arch) / .0036) ** 2) - ((Math.abs(p[2]) - .031) / .0165) ** 4) * (.75 + grain * .4)));
+      }
+      if (p[1] < .05 && p[0] > -.02) n.multiplyScalar(1 - .1 * clamp((.05 - p[1]) / .02)); // ひげのそり跡とあごの影
+      const h = clamp((p[1] - hairline(p[0])) / .009 + (grain - .5) * .7); n.lerp(D, h); if (h > .5) n.multiplyScalar(.7 + grain * .75);
+      const x = n.getHex(); im.data[q] = x >> 16; im.data[q + 1] = x >> 8 & 255; im.data[q + 2] = x & 255; im.data[q + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  }), { flipY: false, anisotropy: 4 });
+}
+/** 頭（肌の絵つき）と、目・耳（色だけ）を返す */
+function makeHead(skin, hair, nu, nv, mat) {
+  const face = new THREE.Mesh(surf(nu, nv, headPoint, () => 0xffffff), softMat({ map: headTexture(skin, hair) }, .06, .45)), b = new Batch();
+  for (const s of [-1, 1]) {
+    b.add(new THREE.SphereGeometry(.0122, 14, 10), 0xe9e4dc, .0605, .1165, s * .0305).add(new THREE.SphereGeometry(.0062, 12, 8).scale(.45, 1, 1), 0x3a2316, .0712, .1163, s * .0312).add(new THREE.SphereGeometry(.0033, 8, 6).scale(.4, 1, 1), 0x080606, .0733, .1163, s * .0313);
+    b.add(new THREE.SphereGeometry(.0134, 14, 8, 0, 6.2832, 0, 1.25), skin, .0603, .1168, s * .0305, 0, 0, -.62).add(new THREE.SphereGeometry(.0131, 14, 6, 0, 6.2832, 0, .95), skin, .0602, .1158, s * .0305, Math.PI, 0, .45);
+    b.add(new THREE.TorusGeometry(.0165, .0045, 7, 14).scale(.78, 1.3, 1), skin, -.004, .104, s * .073, 0, s * -.35, .12).add(new THREE.SphereGeometry(.016, 10, 8).scale(.75, 1.2, .3), skin, -.002, .103, s * .0695, 0, s * -.35, .12).ball(.0062, 1, 1, .8, skin, .002, .083, s * .0705);
+  }
+  const rest = b.mesh(mat); face.add(rest); return [face, rest];
 }
 
 function shoeUpper() { // 足の長さ方向に断面を並べる（地面を0とした高さ）
@@ -44,20 +82,21 @@ function shoeSole() {
 }
 
 export function createAthlete(scene, mat, shadowOf) {
-  const G = new THREE.Group(); scene.add(G); const parts = [];
+  const G = new THREE.Group(); scene.add(G); const parts = []; mat = softMat({ vertexColors: true }, .06, .5); // 肌と布のやわらかい光り方
   const add = (m, parent = G) => { m.frustumCulled = false; parent.add(m); parts.push(m); return m; };
 
+  const cloth = softMat({ vertexColors: true }, .01, .45);
   /* 胴体 */
-  const T = new Batch(), hem = [[.0, .114, .112, .15, 0], [.09, .104, .1, .14, 0], [.2, .097, .09, .13, .004], [.32, .117, .1, .15, .006], [.41, .12, .112, .166, .002], [.475, .1, .108, .166, -.004], [.515, .078, .088, .13, -.008], [.545, .055, .064, .078, -.008], [.575, .05, .053, .053, 0], [.66, .044, .048, .046, .012]];
+  const T = new Batch(), hem = [[.0, .114, .112, .15, 0], [.09, .104, .1, .14, 0], [.2, .097, .09, .13, .004], [.32, .117, .1, .15, .006], [.41, .12, .112, .164, .002], [.465, .103, .11, .162, -.004], [.505, .08, .09, .13, -.008], [.535, .058, .068, .083, -.008], [.565, .047, .053, .055, -.002], [.6, .043, .049, .047, .004], [.67, .044, .049, .046, .012]];
   const jersey = p => {
     const [x, y, z] = p, az = Math.abs(z), neck = .455 + (x < 0 ? .06 : 0) + az * az * 5;
     if (y > neck || (y > .36 && az > .118 + (.5 - y) * .22)) return SKIN;
     if (y > neck - .014 || (y > .35 && az > .108 + (.5 - y) * .22)) return 0xffffff;
     return az > .1 && y < .36 ? SHIRT2 : SHIRT;
   };
-  T.add(body(hem, 44, 40, () => 0xffffff, p => { if (p[1] < .33) { const f = .0035 * Math.sin(p[2] * 70 + p[1] * 26) * (1 - p[1] * 2.6); p[0] += Math.sign(p[0]) * f; } return p; }), null);
+  T.add(body(hem, 44, 40, () => 0xffffff, p => { if (p[0] > .02) p[0] += .012 * bump(p, .385, .068, .045, .05) - .005 * bump(p, .4, 0, .06, .02); if (p[1] < .33) { const f = .0035 * Math.sin(p[2] * 70 + p[1] * 26) * (1 - p[1] * 2.6); p[0] += Math.sign(p[0]) * f; } return p; }), null);
   // 服の色分けは絵にして巻き付ける（ふちがなめらかになる）
-  const wrap = curve(hem), kit = canvasTex(256, 256, (g, W) => {
+  const wrap = curve(hem), kit = canvasTex(384, 384, (g, W) => {
     const im = g.createImageData(W, W), k = new THREE.Color();
     for (let i = 0; i < W; i++) { const y = i / (W - 1) * .66, [f, r, s, o] = wrap(y);
       for (let j = 0; j < W; j++) { const a = j / (W - 1) * Math.PI * 2, c = Math.cos(a); k.set(jersey([c * (c > 0 ? f : r) + o, y, Math.sin(a) * s])); const q = (j * W + i) * 4, h = k.getHex(); im.data[q] = h >> 16; im.data[q + 1] = h >> 8 & 255; im.data[q + 2] = h & 255; im.data[q + 3] = 255; } }
@@ -65,17 +104,17 @@ export function createAthlete(scene, mat, shadowOf) {
   }); kit.flipY = false; kit.needsUpdate = true;
   const tg = T.geometry(), tu = []; for (let i = 0; i <= 44; i++) for (let j = 0; j <= 40; j++) tu.push(i / 44, j / 40);
   tg.setAttribute('uv', new THREE.Float32BufferAttribute(tu, 2));
-  const torso = add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: kit })));
+  const torso = add(new THREE.Mesh(tg, softMat({ map: kit }, .015, .4)));
   // 番号札（架空。文字は数字だけ）
   const bibTex = canvasTex(128, 96, g => { g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#18233b'; g.font = '900 70px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('27', 64, 53); });
   const bibGeo = side => { // 体の丸みに沿わせる
     const g = new THREE.PlaneGeometry(.2, .15, 10, 4), P = g.attributes.position, c = curve(hem);
-    for (let i = 0; i < P.count; i++) { const z = P.getX(i), y = P.getY(i) + .285, [f, b, s, o] = c(y), q = Math.sqrt(Math.max(0, 1 - (z / s) ** 2)); P.setXYZ(i, side * (q * (side > 0 ? f : b) + .005) + o, y, -side * z); }
+    for (let i = 0; i < P.count; i++) { const z = P.getX(i), y = P.getY(i) + .285, [f, b, s, o] = c(y), q = Math.sqrt(Math.max(0, 1 - (z / s) ** 2)); P.setXYZ(i, side * (q * (side > 0 ? f : b) + (side > 0 ? .011 : .006)) + o, y, -side * z); }
     g.computeVertexNormals(); return g;
   };
   const bibMat = new THREE.MeshLambertMaterial({ map: bibTex }); torso.add(new THREE.Mesh(bibGeo(1), bibMat), new THREE.Mesh(bibGeo(-1), bibMat));
-  const pelvis = add(new Batch().add(body([[-.13, .03, .05, .07, 0], [-.1, .088, .115, .13, 0], [-.03, .108, .125, .152, 0], [.05, .106, .108, .147, 0], [.1, .09, .09, .13, 0]], 18, 30, p => p[1] > .035 ? 0xe2401c : SHORTS), null).mesh(mat));
-  const H = new Batch(); headInto(H, SKIN, HAIR); const head = add(H.mesh(mat));
+  const pelvis = add(new Batch().add(body([[-.13, .03, .05, .07, 0], [-.1, .088, .115, .13, 0], [-.03, .108, .125, .152, 0], [.05, .106, .108, .147, 0], [.1, .09, .09, .13, 0]], 18, 30, p => p[1] > .035 ? 0xe2401c : SHORTS), null).mesh(cloth));
+  const [head, eyes] = makeHead(SKIN, HAIR, 58, 52, mat); add(head); eyes.frustumCulled = false;
 
   /* 脚・腕・靴 */
   // 靴の布地と模様。横がかかと→つま先、縦が甲のまわり（1/4が真上）
@@ -95,13 +134,13 @@ export function createAthlete(scene, mat, shadowOf) {
     s.box(.05, .004, .02, 0xffffff, -.005, .03, 0, 0, 0, -.2);
     const sole = s.mesh(mat); sole.geometry.computeBoundingBox(); foot.scale.x = FOOT / sole.geometry.boundingBox.max.x; // つま先の先端＝判定の位置
     add(sole, foot); add(new THREE.Mesh(shoeUpper(), upperMat), foot);
-    const skin = new Limb(LEG, .1, 2.04, 48, 16, (s, v) => s > 1.72 ? SOCK : (s > .9 && s < 1.08 && Math.cos(v) > .3 ? SKIN2 : SKIN), mat);
-    const cloth = new Limb([[-.06, .1, .11, .095], [.15, .108, .112, .104], [.4, .108, .108, .106], [.56, .112, .108, .11], [.565, .09, .086, .086]], -.06, .565, 12, 20, (s, v) => Math.abs(Math.sin(v)) > .97 ? 0xe2401c : SHORTS, mat);
-    add(skin.mesh); add(cloth.mesh);
-    return { side, foot, skin, cloth };
+    const skin = new Limb(LEG, .1, 2.04, 48, 16, (s, v) => s > 1.72 ? SOCK : (s > .9 && s < 1.08 && Math.cos(v) > .3 ? SKIN2 : SKIN), mat, legRelief);
+    const wear = new Limb([[-.06, .1, .11, .095], [.15, .108, .112, .104], [.4, .108, .108, .106], [.56, .112, .108, .11], [.565, .09, .086, .086]], -.06, .565, 12, 20, (s, v) => Math.abs(Math.sin(v)) > .97 ? 0xe2401c : SHORTS, cloth, clothRelief);
+    add(skin.mesh); add(wear.mesh);
+    return { side, foot, skin, cloth: wear };
   });
   const arms = [1, -1].map(side => {
-    const l = new Limb(ARM, 0, 2.02, 28, 14, s => side < 0 && s > 1.78 && s < 1.9 ? 0xffffff : SKIN, mat); add(l.mesh);
+    const l = new Limb(ARM, -.19, 2.02, 38, 16, s => side < 0 && s > 1.78 && s < 1.9 ? 0xffffff : SKIN, mat, armRelief); add(l.mesh);
     const h = new Batch().ball(.036, .82, 1.15, .62, SKIN, 0, -.045, 0);
     for (let i = 0; i < 4; i++) h.ball(.0105, 1.9, 1.05, 1, i % 2 ? SKIN : SKIN2, .02, -.075 + i * .004, -.0225 + i * .015).ball(.0095, 1, 1.7, 1, SKIN, .036, -.062, -.0225 + i * .015);
     h.ball(.0105, 1, 2.1, 1, SKIN, .022, -.04, -side * .024, 0, 0, .5);
@@ -148,7 +187,7 @@ export function createAthlete(scene, mat, shadowOf) {
       l.skin.set(hip, knee, top, n); l.cloth.set(hip, knee, top, n); out.feet[i] = ank;
     });
 
-    const rs = local(torso.matrix, -.005, .462, .168), ls = local(torso.matrix, -.005, .462, -.168);
+    const rs = local(torso.matrix, -.005, .458, .158), ls = local(torso.matrix, -.005, .458, -.158);
     let rh = mix([-.2 + sw * .03, .17, .12], [-.545, .07 + sw * .015, .05], cock), rp = mix([.7, -1, .7], [-.1, -1, .3], cock);
     if (p.throwK > 0) { rh = throwPath(th); rp = mix([-.2, .3, 1], [.1, -.3, 1], th); }
     let lh = mix([.17 + sw * .27, -.2 + sw * .16, .05], [.36, .02 - sw * .05, -.2], cock * (1 - unwind)), lp = mix([-1, -.5, -.35], [.1, -1, -.4], cock);
@@ -160,7 +199,7 @@ export function createAthlete(scene, mat, shadowOf) {
     for (const [A, s, h, po] of [[arms[0], rs, R, rp], [arms[1], ls, L, lp]]) {
       const el = joint(s, h, UA, FA, po), f = po.map(q => -q), d = h.map((q, i) => q - s[i]); A.l.set(s, el, h, [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]].map((q, i, r) => q / (Math.hypot(...r) || 1))); aim(A.hand, el, h, f);
     }
-    out.hand = [R[0], R[1] + .045, R[2]]; out.hipX = hipX; out.pitch = lerp(.07 + sw * .02, .42, cock);
+    out.hand = [R[0], R[1] + .045, R[2]]; out.hipX = hipX; out.pitch = (p.tilt ?? 26) * Math.PI / 180 + sw * .015;
     return out;
   }
   return pose;
@@ -176,13 +215,13 @@ export function createJudge(scene, mat, shadowOf) {
     b.ball(.05, 2.3, .85, .95, 0x22201f, .045, .042, s * .1);
   }
   b.add(body([[.8, .11, .12, .15, 0], [.92, .118, .118, .155, 0], [1.05, .122, .108, .152, 0], [1.25, .122, .112, .172, 0], [1.36, .1, .108, .176, 0], [1.42, .066, .078, .11, 0], [1.45, .05, .055, .056, 0]], 30, 30, p => p[1] < .93 ? PANTS : p[1] < .96 ? 0x2a2320 : p[1] > 1.425 ? 0xf2f2ee : NAVY), null);
-  b.cyl(.044, .046, .12, 0xc98f68, .005, 1.5, 0);
-  const h = new Batch(); headInto(h, 0xc98f68, 0x4b4540); b.add(h.geometry(), null, .008, 1.53, 0);
-  b.ball(.106, 1, .75, .84, 0xf6f4ee, .004, 1.7, 0).box(.09, .008, .13, 0xf6f4ee, .125, 1.694, 0, 0, 0, -.12);
+  b.cyl(.044, .046, .12, 0xb98465, .005, 1.5, 0);
+  const [face, eyes] = makeHead(0xb98465, 0x4b4540, 34, 32, mat); face.position.set(.006, 1.535, 0); g.add(face); shadowOf(face);
+  b.add(new THREE.SphereGeometry(.106, 20, 10, 0, 6.2832, 0, 1.6).scale(1.02, .8, .86), 0xf6f4ee, .002, 1.695, 0).add(new THREE.CylinderGeometry(.075, .075, .007, 20).scale(1.05, 1, .95), 0xf6f4ee, .1, 1.698, 0, 0, 0, -.14);
   const m = b.mesh(mat); g.add(m); shadowOf(m);
   return { arm(color, z) {
     const a = new Batch(), l = new Limb([[0, .05, .05, .052], [1, .046, .046, .046], [1.8, .04, .04, .042]], 0, 1.85, 16, 12, () => NAVY, mat);
-    l.set([0, 0, 0], [.01, .29, 0], [.03, .55, 0], [0, 0, -1]); a.add(l.g, null).ball(.038, .9, 1.2, .8, 0xc98f68, .03, .56, 0).cyl(.009, .009, .78, 0x8a6a45, .035, .88, 0);
+    l.set([0, 0, 0], [.01, .29, 0], [.03, .55, 0], [0, 0, -1]); a.add(l.g, null).ball(.038, .9, 1.2, .8, 0xb98465, .03, .56, 0).cyl(.009, .009, .78, 0x8a6a45, .035, .88, 0);
     for (let i = 0; i < 16; i++) a.box(.031, .36, .006, color, .055 + i * .03, 1.08, Math.sin(i * .55) * .03, 0, -Math.cos(i * .55) * .5, 0);
     const q = a.mesh(mat); q.position.set(0, 1.36, z); g.add(q); shadowOf(q); return q;
   } };

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFlick } from '../js/flick.js';
 import { runAt, slideAt, slideDistance, flight, spearAt, judge, TUNE } from '../js/physics.js';
 
 test('押すほど速くなり、速いほど長く滑る', () => {
@@ -29,6 +30,33 @@ test('動きの終わりが判定と一致する', () => {
 test('投げが成立する最低の速さでも、槍は線の先に落ちる', () => {
   let t = 0; while (runAt(t).v < TUNE.minSpeed) t += .001;
   const p = runAt(t); assert.ok(judge(p.x, p.v).distance > 0);
+});
+const bestAngle = w => { let b = 0, d = 0; for (let a = 10; a <= 55; a++) { const r = flight(6.6, a, w).range; if (r > d) { d = r; b = a; } } return b; };
+test('無風なら32〜36度がいちばん飛び、追い風は高め、向かい風は低めがよい', () => {
+  assert.ok(bestAngle(0) >= 32 && bestAngle(0) <= 36, String(bestAngle(0)));
+  assert.ok(bestAngle(3) > bestAngle(0) && bestAngle(-3) < bestAngle(0));
+  assert.ok(bestAngle(-3) > TUNE.flatBelow);
+  assert.ok(flight(6.6, 34, 2).range > flight(6.6, 34, 0).range && flight(6.6, 34, -2).range < flight(6.6, 34, 0).range);
+});
+const swipe = (dx, dy, ms) => { const s = []; for (let i = 0; i < 10; i++) s.push({ t: 1000 + ms * i / 10, x: .2 + dx * i / 10, y: .7 + dy * i / 10 }); return readFlick(s, { t: 1000 + ms, x: .2 + dx, y: .7 + dy }); };
+test('強く投げるほど遠くへ飛び、止まりにくい', () => {
+  assert.ok(judge(-5, 6.5, 34, 0, 1).distance > judge(-5, 6.5, 34, 0, .3).distance);
+  assert.ok(slideDistance(6.5, 1) > slideDistance(6.5, .3));
+});
+test('フリックの向きが角度、速さと長さが強さになる', () => {
+  assert.equal(swipe(.1, -.1, 90).deg, 34); assert.equal(swipe(-.1, -.1, 90).deg, 34);
+  assert.ok(swipe(.02, -.2, 90).deg > 50); assert.ok(swipe(.2, -.02, 90).deg < TUNE.flatBelow);
+  assert.ok(swipe(.1, -.1, 60).power > swipe(.1, -.1, 180).power); assert.ok(swipe(.14, -.14, 120).power > swipe(.05, -.05, 43).power);
+  const still = readFlick([{ t: 900, x: .5, y: .5 }], { t: 1000, x: .5, y: .5 }); assert.ok(!still.ok && still.power === 0);
+  assert.deepEqual(swipe(.1, -.12, 100), swipe(.1, -.12, 100));
+});
+test('一瞬の速いフリックも取りこぼさない', () => {
+  const r = readFlick([{ t: 0, x: .3, y: .7 }, { t: 5000, x: .35, y: .65 }], { t: 5010, x: .42, y: .58 });
+  assert.ok(r.ok && r.deg === 34 && r.power > .8, JSON.stringify(r));
+});
+test('低すぎる角度は腹から落ちて無効', () => {
+  const r = judge(-4, 6.5, 21); assert.ok(r.flat && !r.ok); assert.ok(judge(-4, 6.5, 22).ok);
+  assert.ok(Math.abs(spearAt(-4, r.flight, 99).pitch) < 1e-9);
 });
 test('線に近く離すほど遠くへ飛ぶ', () => {
   let last = 0;

@@ -95,10 +95,12 @@ export class Batch {
 
 /** 関節で切れ目なく曲がる腕・脚。毎コマ、骨の位置から表面を作り直す（1本あたり数百点） */
 export class Limb {
-  constructor(rows, s0, s1, nu, nv, col, mat) {
+  /** relief(s, 角度) は筋肉やしわの起伏（半径への倍率） */
+  constructor(rows, s0, s1, nu, nv, col, mat, relief) {
     this.s = []; this.r = []; this.nv = nv; this.nu = nu; const c = curve(rows), n = (nu + 1) * (nv + 1), cs = [], k = new THREE.Color(), idx = [], w = nv + 1;
     for (let i = 0; i <= nu; i++) { const s = lerp(s0, s1, i / nu); this.s.push(s); this.r.push(c(s)); for (let j = 0; j <= nv; j++) { k.set(col(s, j / nv * TAU)); cs.push(k.r, k.g, k.b); } }
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+    this.q = []; for (const s of this.s) for (let j = 0; j <= nv; j++) this.q.push(relief ? relief(s, j / nv * TAU) : 1);
     this.g = new THREE.BufferGeometry(); this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3);
     for (const [name, a] of [['position', this.P], ['normal', this.N]]) { const b = new THREE.BufferAttribute(a, 3); b.setUsage(THREE.DynamicDrawUsage); this.g.setAttribute(name, b); }
     this.g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); this.g.setIndex(idx);
@@ -119,11 +121,19 @@ export class Limb {
       let X = n[1] * dz - n[2] * dy, Y = n[2] * dx - n[0] * dz, Z = n[0] * dy - n[1] * dx; const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l;
       const U = Y * dz - Z * dy, V = Z * dx - X * dz, W = X * dy - Y * dx;
       for (let j = 0; j <= this.nv; j++) {
-        const v = j / this.nv * TAU, c = Math.cos(v), e = Math.sin(v), r = c > 0 ? rf : rb;
-        this.P[o] = q[0] + X * c * r + U * e * rs; this.P[o + 1] = q[1] + Y * c * r + V * e * rs; this.P[o + 2] = q[2] + Z * c * r + W * e * rs;
-        const nc = c * rs, ns = e * r, nl = Math.hypot(nc, ns) || 1;
-        this.N[o] = (X * nc + U * ns) / nl; this.N[o + 1] = (Y * nc + V * ns) / nl; this.N[o + 2] = (Z * nc + W * ns) / nl; o += 3;
+        const v = j / this.nv * TAU, c = Math.cos(v), e = Math.sin(v), z = this.q[i * (this.nv + 1) + j], r = (c > 0 ? rf : rb) * z, y = rs * z;
+        this.P[o] = q[0] + X * c * r + U * e * y; this.P[o + 1] = q[1] + Y * c * r + V * e * y; this.P[o + 2] = q[2] + Z * c * r + W * e * y; o += 3;
       }
+    }
+    this.normals();
+  }
+  normals() { // となりの点との差から面の向きを出す。起伏にも光が正しく当たる
+    const { P, N, nu, nv } = this, w = nv + 1;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j < nv; j++) {
+      const a = (Math.max(0, i - 1) * w + j) * 3, b = (Math.min(nu, i + 1) * w + j) * 3, c = (i * w + (j + nv - 1) % nv) * 3, d = (i * w + j + 1) * 3, o = (i * w + j) * 3;
+      const ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[d] - P[c], by = P[d + 1] - P[c + 1], bz = P[d + 2] - P[c + 2];
+      let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+      N[o] = x; N[o + 1] = y; N[o + 2] = z; if (!j) { N[o + nv * 3] = x; N[o + nv * 3 + 1] = y; N[o + nv * 3 + 2] = z; }
     }
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
   }
@@ -143,3 +153,12 @@ export function canvasTex(w, h, draw, repeat) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 export function random(seed) { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+
+/** 肌や布らしい光り方：弱いつやと、輪郭に回り込む空の光 */
+export function softMat(o, shine = .06, rim = .5) {
+  const m = new THREE.MeshPhongMaterial({ ...o, specular: new THREE.Color(shine, shine, shine), shininess: 22 });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <specularmap_fragment>', 'float specularStrength = smoothstep(.03, .22, diffuseColor.r) * .9 + .1;').replace('#include <envmap_fragment>', `#include <envmap_fragment>
+    float edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+    outgoingLight += (diffuseColor.rgb * .8 + .06) * vec3(.62, .78, 1.0) * edge * ${rim.toFixed(2)} * (.6 + .4 * normal.y);`); };
+  m.customProgramCacheKey = () => 'soft' + rim; return m;
+}

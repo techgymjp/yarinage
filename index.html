@@ -10,7 +10,7 @@
 <meta property="og:url" content="https://techgymjp.github.io/yarinage/">
 <meta name="theme-color" content="#2f86c9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f74ad'/%3E%3Cpath d='M5 27 27 5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M20 5h7v7' fill='none' stroke='%23f0532a' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="modulepreload" href="js/physics.js"><link rel="modulepreload" href="js/i18n.js"><link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/physics.js"><link rel="modulepreload" href="js/i18n.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/music.js"><link rel="modulepreload" href="js/flick.js">
 <link rel="modulepreload" href="js/scene.js"><link rel="modulepreload" href="js/geo.js"><link rel="modulepreload" href="js/athlete.js"><link rel="modulepreload" href="vendor/three.module.min.js"><link rel="modulepreload" href="vendor/three.core.min.js">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -21,6 +21,10 @@
   <div id="hud" hidden>
     <div id="count" dir="ltr"></div>
     <button id="sound" data-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <div id="wind"><div><svg id="windArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><b id="windNum"></b></div><span id="windWord"></span></div>
+    <div id="dist"></div><div id="split" hidden></div>
+    <div id="angle"><svg viewBox="0 0 48 44" aria-hidden="true"><path class="arc" d="M43.1 27.1A35 35 0 0 0 33.9 13.2"/><path class="base" d="M5 40h38"/><path id="angleLine" d="M5 40h38"/></svg><b id="angleNum"></b><div id="power"><i id="powerBar"></i></div><b id="powerNum"></b></div>
+    <div id="trail"></div>
     <div id="big"></div>
     <div id="small"></div>
   </div>
@@ -36,7 +40,7 @@
 
   <section id="howScreen" class="screen sheet" hidden>
     <h2 data-t="howto"></h2>
-    <ol><li data-t="step1"></li><li data-t="step2"></li><li data-t="step3"></li><li data-t="step4"></li></ol>
+    <ol><li data-t="step1"></li><li data-t="step2"></li><li data-t="stepA"></li><li data-t="step3"></li><li data-t="step4"></li><li data-t="stepW"></li></ol>
     <p id="pc" data-t="pc"></p>
     <div class="buttons"><button id="back" class="main" data-t="back"></button></div>
   </section>
@@ -44,7 +48,7 @@
   <section id="throwScreen" class="screen low" hidden>
     <div class="card">
       <div id="tCount" dir="ltr"></div>
-      <div id="tBest" data-t="best" hidden></div><div id="tMain" class="mark"></div><div id="tGap" class="gap"></div>
+      <div id="tBest" data-t="best" hidden></div><div id="tMain" class="mark"></div><div id="tGap" class="gap"></div><div id="tInfo"></div>
       <button id="next" class="main" data-t="next"></button>
     </div>
   </section>

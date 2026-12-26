@@ -101,13 +101,21 @@ export function createWorld(canvas, mobile) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); }
 
-  /* 観客席。人は置かない */
-  const seatTex = canvasTex(256, 256, (g, W) => {
+  /* 観客席。観客は席の絵に描き込むので、重さは変わらない */
+  const seatTex = canvasTex(512, 512, (g, W) => {
+    g.scale(2, 2); W = 256;
     g.fillStyle = '#aeb2b3'; g.fillRect(0, 0, W, W);
     for (let r = 0; r < 8; r++) { const y = r * 32; g.fillStyle = '#7d8386'; g.fillRect(0, y + 25, W, 7); g.fillStyle = '#c9cccb'; g.fillRect(0, y + 22, W, 3);
-      for (let i = 0; i < 14; i++) { const x = 30 + i * 16; g.fillStyle = (i * 7 + r * 5) % 11 == 0 ? '#e8ecee' : i + r & 1 ? '#2d6da5' : '#2a6498'; g.fillRect(x, y + 4, 13, 15); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 14, 13, 5); }
+      for (let i = 0; i < 14; i++) { const x = 30 + i * 16; g.fillStyle = (i * 7 + r * 5) % 11 == 0 ? '#e8ecee' : i + r & 1 ? '#2d6da5' : '#2a6498'; g.fillRect(x, y + 4, 13, 15); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 14, 13, 5);
+        if (rnd() < .72) { // 観客
+          const cx = x + 6.5 + rnd() * 2 - 1, up = rnd() < .16 ? -5 : 0, top = y + 1 + up + rnd() * 2, skin = ['#e0b08e', '#c98f68', '#8d5a3c', '#f0c8a6'][rnd() * 4 | 0];
+          g.fillStyle = ['#e9e6de', '#c8372a', '#f0b429', '#2b3a55', '#6b7f8c', '#3f7f5a', '#d97a3a', '#f4f4f0', '#8a4a6b', '#4a90c2'][rnd() * 10 | 0]; g.beginPath(); g.roundRect ? g.roundRect(cx - 5, top + 7, 10, 13 - up, 3) : g.rect(cx - 5, top + 7, 10, 13 - up); g.fill();
+          if (up && rnd() < .7) { g.fillRect(cx - 7, top - 1, 2.4, 11); g.fillRect(cx + 4.6, top - 1, 2.4, 11); }
+          g.fillStyle = skin; g.beginPath(); g.arc(cx, top + 4, 3.1, 0, 7); g.fill(); g.fillStyle = ['#241a16', '#4a3222', '#1b1b1f', '#e8e4da', '#b5482f'][rnd() * 5 | 0]; g.beginPath(); g.arc(cx, top + 3, 3.2, Math.PI, 0); g.fill();
+        } }
       g.fillStyle = '#c4c6c4'; g.fillRect(4, y + 8, 20, 6); }
   }, true); seatTex.anisotropy = 4;
+  seatTex.anisotropy = mobile ? 4 : 8;
   const st = { p: [], u: [] };
   const slope = (a, b, c, d, w, h) => { for (const [q, u, v] of [[a, 0, 0], [b, w, 0], [c, w, h], [a, 0, 0], [c, w, h], [d, 0, h]]) { st.p.push(...q); st.u.push(u, v); } };
   const B = new Batch(), xa = -50, xb = 134;
@@ -172,7 +180,7 @@ export function createWorld(canvas, mobile) {
   const wm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }), windM = ground(new THREE.Mesh(wg, wm), 5);
   const seeds = Array.from({ length: WN }, () => { const a = rnd() * 6.28, r = 1.35 + rnd() * 2.2; return [rnd() * 14, Math.cos(a) * r, Math.sin(a) * r * .8]; });
   function streaks(x, y, z, k, len) { // k: 濃さ0-1
-    windM.visible = k > .01; if (!windM.visible) return; wm.opacity = k * .3;
+    wm.opacity = Math.max(0, k) * .3; windM.visible = k > .01; if (!windM.visible) return;
     seeds.forEach(([s, dy, dz], i) => { const x0 = x + ((s - x * 1.6) % 14 + 14) % 14 - 1, yy = Math.max(.12, y + dy), zz = z + dz, o = i * 18, w = .006;
       wp.set([x0, yy - w, zz, x0 + len, yy, zz, x0, yy + w, zz, x0, yy, zz - w, x0 + len, yy, zz, x0, yy, zz + w], o); });
     wg.attributes.position.needsUpdate = true;
@@ -184,15 +192,50 @@ export function createWorld(canvas, mobile) {
     cp.lerp(a.set(px, py, pz), k); ct.lerp(bb.set(tx, ty, tz), k);
     camera.fov = lerp(camera.fov, fov, k); camera.position.copy(cp); camera.lookAt(ct); camera.updateProjectionMatrix(); sky.position.set(cp.x, 0, cp.z);
   }
+  const size = new THREE.Vector2();
   let ratio = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2);
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect(), W = Math.max(1, r.width), H = Math.max(1, r.height);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   }
   resize();
+  /* 上半分に槍、下半分につま先を映すための、もう1台のカメラ */
+  const cam2 = new THREE.PerspectiveCamera(60, 1, .08, 420), cp2 = new THREE.Vector3(), ct2 = new THREE.Vector3();
+  function lookSpear(px, py, pz, tx, ty, tz, fov, k = 1) {
+    cp2.lerp(a.set(px, py, pz), k); ct2.lerp(bb.set(tx, ty, tz), k); cam2.fov = lerp(cam2.fov, fov, k); cam2.position.copy(cp2); cam2.lookAt(ct2);
+  }
+  function draw(cam, y, h, W, H) { // y は下からの位置
+    sky.position.set(cam.position.x, 0, cam.position.z); cam.aspect = W / h; cam.updateProjectionMatrix();
+    renderer.setViewport(0, y, W, h); renderer.setScissor(0, y, W, h); renderer.render(scene, cam);
+  }
+
+  /* 風見の旗：なびく向きが風の向き */
+  const vanes = [[-25.5, -3.7], [-9, -3.9], [8, -5.4]].map(([x, z]) => {
+    const g = new THREE.Group(), pole = new Batch().cyl(.022, .028, 2.7, 0xe6e8e6, 0, 1.35, 0).ball(.04, 1, 1, 1, 0xd4361a, 0, 2.72, 0).mesh(mat);
+    const strips = []; g.position.set(x, 0, z); g.add(pole); scene.add(g);
+    for (let i = 0; i < 6; i++) { const m = new Batch().box(.17, .4 - i * .045, .008, i & 1 ? 0xf4f4ee : 0xf0532a, .085, 0, 0).mesh(mat); m.position.set(i ? .165 : .02, i ? 0 : 2.42, 0); (i ? strips[i - 1] : g).add(m); strips.push(m); }
+    return strips;
+  });
+  function wind(w, t) {
+    const k = clamp(Math.abs(w) / 3), droop = lerp(.32, .02, Math.sqrt(k));
+    for (const s of vanes) s.forEach((m, i) => { m.rotation.set(0, (i ? 0 : w < 0 ? Math.PI : 0) + Math.sin(t * (4 + 7 * k) - i * 1.1) * (.12 + .16 * k), -droop * (i ? 1 : 1.3)); });
+  }
+
+  /* 前の投げで離した位置の印 */
+  const mark = new Batch().rect(-.045, .045, 1.35, 1.95, 0xffd21f).rect(-.045, .045, -1.95, -1.35, 0xffd21f).mesh(flat); ground(mark, -7); mark.visible = false;
+  const peg = new Batch().add(new THREE.ConeGeometry(.11, .42, 14), 0xffc400, 0, .21, -2.3).add(new THREE.ConeGeometry(.11, .42, 14), 0xffc400, 0, .21, 2.3).mesh(mat); scene.add(peg); peg.visible = false;
+  function setMark(x) { mark.visible = peg.visible = x !== null; if (x !== null) mark.position.x = peg.position.x = x; }
+
   return {
+    lookSpear, wind, setMark,
     pose, streaks, placeSpear, setSkid, setFlag, look, resize, renderer,
-    render() { scene.updateMatrixWorld(); for (const [m, s] of shadows) m.matrixWorld.multiplyMatrices(squash, s.matrixWorld); renderer.render(scene, camera); },
+    /** split: 上半分（槍）が占める割合。0なら全画面 */
+    render(split = 0) {
+      scene.updateMatrixWorld(); for (const [m, s] of shadows) m.matrixWorld.multiplyMatrices(squash, s.matrixWorld);
+      const s = renderer.getSize(size), top = Math.round(s.y * split); renderer.setScissorTest(true);
+      if (top > 1) { windM.visible = wm.opacity > .01; draw(cam2, s.y - top, top, s.x, s.y); windM.visible = false; }
+      draw(camera, 0, s.y - top, s.x, s.y); windM.visible = wm.opacity > .01;
+    },
     /** 重い端末では、投げと投げの間に解像度を下げる */
     lighten() { const n = Math.max(.75, ratio * .8); if (n < ratio) { ratio = n; resize(); } }
   };
