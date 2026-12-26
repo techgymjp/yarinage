@@ -159,10 +159,34 @@ const T4 = {
   ta: ["பள்ளி மைதானம்", "நகர அரங்கம்", "மழைப் போட்டி", "கடற்கரைப் போட்டி", "இரவு இறுதிப்போட்டி", "மண்: வழுக்கும்", "வழக்கமான ஓடுபாதை", "1.5 மடங்கு அதிகம் சறுக்கும்", "பலத்த, மாறும் காற்று", "நிரம்பிய அரங்கின் கைதட்டல்", "இன்றைய எறிதல்", "போட்டிகள்", "{n} எட்டினால் தேர்ச்சி", "தேர்ச்சி!", "சாம்பியன்!", "அடுத்த போட்டி", "அடுத்த எறிதல் நாளை", "தொடர்ந்து {n} நாட்கள்", "5 போட்டிகளை வரிசையாக வெல்லுங்கள். 3 எறிதல்களில் சிறந்தது குறித்த தூரத்தை எட்டினால் அடுத்த போட்டி திறக்கும். “இன்றைய எறிதல்”: அனைவருக்கும் ஒரே காற்று, நாளுக்கு ஒரு முறை."]
 };
 
+// アプリ版で加えた文言：一時停止、投げ直し、プライバシーなど
+const T5 = {
+  ja: ["一時停止", "再開する", "広告を見て投げ直す", "やり直し{n}回", "結果を見る", "プライバシーポリシー", "広告の設定"],
+  en: ["Paused", "Resume", "Watch an ad to rethrow", "Rethrows: {n}", "See results", "Privacy policy", "Ad settings"],
+  es: ["Pausa", "Continuar", "Ver un anuncio y repetir el tiro", "Tiros repetidos: {n}", "Ver resultados", "Política de privacidad", "Ajustes de anuncios"],
+  pt: ["Pausa", "Continuar", "Ver anúncio e repetir", "Repetições: {n}", "Ver resultados", "Política de privacidade", "Configurações de anúncios"],
+  fr: ["Pause", "Reprendre", "Voir une pub pour relancer", "Lancers refaits : {n}", "Voir les résultats", "Politique de confidentialité", "Réglages des pubs"],
+  de: ["Pause", "Weiter", "Werbung ansehen und neu werfen", "Wiederholte Würfe: {n}", "Ergebnis ansehen", "Datenschutz", "Werbeeinstellungen"],
+  it: ["Pausa", "Riprendi", "Guarda un annuncio e ripeti", "Lanci ripetuti: {n}", "Vedi i risultati", "Informativa sulla privacy", "Impostazioni annunci"],
+  ko: ["일시 정지", "계속하기", "광고 보고 다시 던지기", "다시 던진 횟수: {n}", "결과 보기", "개인정보처리방침", "광고 설정"],
+  "zh-Hant": ["暫停", "繼續", "看廣告重投一次", "重投{n}次", "查看結果", "隱私權政策", "廣告設定"],
+  id: ["Jeda", "Lanjutkan", "Tonton iklan untuk mengulang", "Lemparan ulang: {n}", "Lihat hasil", "Kebijakan privasi", "Setelan iklan"],
+  ru: ["Пауза", "Продолжить", "Посмотреть рекламу и перебросить", "Перебросов: {n}", "Результаты", "Политика конфиденциальности", "Настройки рекламы"],
+  vi: ["Tạm dừng", "Tiếp tục", "Xem quảng cáo để ném lại", "Số lần ném lại: {n}", "Xem kết quả", "Chính sách quyền riêng tư", "Cài đặt quảng cáo"],
+  tr: ["Duraklatıldı", "Devam et", "Reklam izle, yeniden at", "Yeniden atış: {n}", "Sonuçları gör", "Gizlilik politikası", "Reklam ayarları"],
+  th: ["หยุดชั่วคราว", "เล่นต่อ", "ดูโฆษณาเพื่อขว้างใหม่", "ขว้างใหม่ {n} ครั้ง", "ดูผล", "นโยบายความเป็นส่วนตัว", "ตั้งค่าโฆษณา"],
+  ar: ["إيقاف مؤقت", "متابعة", "شاهد إعلانًا لإعادة الرمية", "رميات معادة: {n}", "عرض النتائج", "سياسة الخصوصية", "إعدادات الإعلانات"],
+  hi: ["रुका हुआ", "जारी रखें", "विज्ञापन देखकर फिर फेंकें", "दोबारा थ्रो: {n}", "नतीजे देखें", "गोपनीयता नीति", "विज्ञापन सेटिंग"],
+  bn: ["বিরতি", "চালিয়ে যাও", "বিজ্ঞাপন দেখে আবার ছোড়ো", "আবার ছোড়া: {n}", "ফলাফল দেখো", "গোপনীয়তা নীতি", "বিজ্ঞাপন সেটিংস"],
+  ur: ["وقفہ", "جاری رکھیں", "اشتہار دیکھ کر دوبارہ پھینکیں", "دوبارہ تھرو: {n}", "نتائج دیکھیں", "رازداری کی پالیسی", "اشتہار کی ترتیبات"],
+  sw: ["Imesimamishwa", "Endelea", "Tazama tangazo urushe tena", "Mitupo iliyorudiwa: {n}", "Tazama matokeo", "Sera ya faragha", "Mipangilio ya matangazo"],
+  ta: ["இடைநிறுத்தம்", "தொடர்", "விளம்பரம் பார்த்து மீண்டும் எறி", "மீண்டும் எறிந்தவை: {n}", "முடிவுகளைப் பார்", "தனியுரிமைக் கொள்கை", "விளம்பர அமைப்புகள்"]
+};
+
 export const LANGS = Object.keys(T);
 const K2 = ['tail', 'head', 'flat', 'stepA', 'stepW', 'pc', 'flick', 'step2'], K3 = ['challenge', 'near', 'dare', 'send', 'won', 'behind', 'stepC'];
-const K4 = ['m0', 'm1', 'm2', 'm3', 'm4', 'c0', 'c1', 'c2', 'c3', 'c4', 'today', 'meets', 'bar', 'passed', 'champ', 'nextMeet', 'tomorrow', 'streak', 'stepM'];
-export const strings = Object.fromEntries(LANGS.map(l => [l, Object.fromEntries([...K.map((k, i) => [k, T[l][i]]), ...K2.map((k, i) => [k, T2[l][i]]), ...K3.map((k, i) => [k, T3[l][i]]), ...K4.map((k, i) => [k, T4[l][i]])])]));
+const K4 = ['m0', 'm1', 'm2', 'm3', 'm4', 'c0', 'c1', 'c2', 'c3', 'c4', 'today', 'meets', 'bar', 'passed', 'champ', 'nextMeet', 'tomorrow', 'streak', 'stepM'], K5 = ['paused', 'resume', 'redo', 'redone', 'toResult', 'privacy', 'adset'];
+export const strings = Object.fromEntries(LANGS.map(l => [l, Object.fromEntries([...K.map((k, i) => [k, T[l][i]]), ...K2.map((k, i) => [k, T2[l][i]]), ...K3.map((k, i) => [k, T3[l][i]]), ...K4.map((k, i) => [k, T4[l][i]]), ...K5.map((k, i) => [k, T5[l][i]])])]));
 export const isRtl = l => l === 'ar' || l === 'ur';
 
 export function detect() {

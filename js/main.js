@@ -3,6 +3,7 @@ import { readFlick } from './flick.js';
 import { strings, LANGS, GAME_URL, detect, isRtl, ltr } from './i18n.js';
 import { decode, link, drawCard } from './challenge.js';
 import { MEETS, CITY, guided, tuneOf, windOf, dayKey, dailyOf, progress, record, todays, useDaily, addPhoto } from './meets.js';
+import * as ads from './ads.js';
 import * as snd from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -13,6 +14,8 @@ let lang = detect(), t = strings[lang], world = null;
 let rival = decode(location.search), card = null; // 挑まれている記録と、送る絵
 // 遊び方の種類。kind: 'meet'（大会）、'daily'（今日の1投）、'rival'（挑戦状）
 let mode = { kind: 'meet', meet: CITY }, tune = tuneOf(CITY), total = 3, streak = 0;
+const REDO_MAX = 2; // 広告を見て投げ直せる回数（1ゲーム）
+let redos = 0, held = null, busy = false;
 
 /* ---- 文言 ---- */
 function applyLang(l) {
@@ -22,6 +25,7 @@ function applyLang(l) {
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t[e.dataset.t];
   for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', t[e.dataset.label]);
   $('dare').hidden = !rival; if (rival) { $('dareMain').textContent = metres(rival.distance); $('dareGap').textContent = gapText(rival); }
+  $('privacy').href = 'https://techgym.jp/privacy-policy' + (l === 'ja' ? '/' : '-en/');
   if (!world) $('start').textContent = t.loading;
 }
 $('lang').append(...LANGS.map(l => new Option(strings[l].name, l)));
@@ -31,10 +35,10 @@ if (mobile) $('pc').remove(); // スマホにはPCの操作を載せない
 applyLang(lang);
 
 /* ---- 画面の切り替え ---- */
-const SCREENS = ['titleScreen', 'meetScreen', 'howScreen', 'throwScreen', 'resultScreen'];
+const SCREENS = ['titleScreen', 'meetScreen', 'howScreen', 'throwScreen', 'resultScreen', 'pauseScreen'], BANNER = ['titleScreen', 'meetScreen', 'howScreen', 'resultScreen', 'pauseScreen'];
 function show(id, focus) {
   for (const s of SCREENS) $(s).hidden = s !== id;
-  $('hud').hidden = !!id;
+  $('hud').hidden = !!id; ads.setBanner(BANNER.includes(id));
   if (focus && !mobile) $(focus).focus({ preventScroll: true });
 }
 
@@ -64,12 +68,13 @@ function drawIdle(title) {
   world.render();
 }
 function goTitle() {
+  if (held) { held = null; snd.sleep(false); }
   world.meet(CITY); world.setRival(0); snd.ambience(''); lastMark = null;
   if (rival) { rival = null; const u = new URL(location.href); u.searchParams.delete('c'); history.replaceState(null, '', u); applyLang(lang); }
   state = 'title'; stop(); calm(); show('titleScreen', 'start'); drawIdle(true); }
 /** 大会、今日の1投、挑戦状のどれかを始める */
 function begin(kind, meet) {
-  mode = { kind, meet }; tune = tuneOf(meet); total = kind === 'daily' ? 1 : 3; throws = []; lastMark = null;
+  mode = { kind, meet }; tune = tuneOf(meet); total = kind === 'daily' ? 1 : 3; throws = []; lastMark = null; redos = 0;
   world.meet(meet); const g = goal(); world.setRival(g?.distance, g === rival); ready();
 }
 const again = () => begin(mode.kind, mode.meet);
@@ -78,10 +83,11 @@ function goal() { return mode.kind === 'meet' ? { distance: MEETS[mode.meet].bar
 function play() { // タイトルの「はじめる」
   if (!rival) return showMeets();
   if (rival.day === dayKey() && !todays()) return daily(); // 今日の1投の挑戦状なら、まず今日の1投で勝負
-  begin('rival', rival.meet);
+  withAd(() => begin('rival', rival.meet))();
 }
 function daily() {
-  const d = todays(); if (!d) return begin('daily', dailyOf(dayKey()).meet);
+  const d = todays(); if (!d) return withAd(() => begin('daily', dailyOf(dayKey()).meet))();
+  redos = 0;
   mode = { kind: 'daily', meet: d.meet }; tune = tuneOf(d.meet); total = 1; streak = d.streak; throws = [d]; // もう投げた日は、その結果を見せる
   if (!d.photo) return showResult();
   const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); throws = [{ ...d, photo: c }]; showResult(); }; im.onerror = () => { throws = [{ ...d, photo: null }]; showResult(); }; im.src = d.photo;
@@ -92,7 +98,7 @@ function showMeets() {
     const b = document.createElement('button'), add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; b.append(e); };
     b.disabled = i >= open; b.className = best[i] >= m.bar ? 'done' : i === open - 1 ? 'now' : '';
     add('b', t['m' + i]); add('span', t['c' + i]); add('i', t.bar.replace('{n}', ltr(m.bar + 'm')), 'bar'); if (best[i]) add('i', metres(best[i]), 'mine');
-    b.onclick = () => { snd.wake(); snd.play('tap'); begin('meet', i); }; return b;
+    b.onclick = () => { snd.wake(); snd.play('tap'); withAd(() => begin('meet', i))(); }; return b;
   }));
   show('meetScreen', 'meetBack'); $('meetList').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
 }
@@ -271,10 +277,18 @@ function finish() {
   setTimeout(() => { if (state === 'panel') calm(); }, shot.ok ? 1500 : 1100);
   if (mode.kind === 'daily') try { const c = document.createElement('canvas'); c.width = c.height = 480; c.getContext('2d').drawImage(shot.photo, 0, 0, 480, 480); addPhoto(c.toDataURL('image/jpeg', .8)); } catch {}
   if (mode.kind === 'meet' && shot.ok) record(mode.meet, shot.distance);
-  if (throws.length < total) return showThrow();
+  if (throws.length < total || canRedo()) return showThrow();
   showResult();
 }
+// 記録なしの1投だけ投げ直せる。「今日の1投」は全員同じ条件の1回きりなので使えない
+const canRedo = () => ads.canReward() && !shot.ok && mode.kind !== 'daily' && redos < REDO_MAX;
+async function redo() {
+  if (busy) return; busy = true; const ok = await ads.showRewarded(); busy = false;
+  if (!ok || state !== 'panel') return void ($('redo').hidden = !canRedo());
+  redos++; wind = throws.pop().wind; ready(true); // その1投を取り消し、同じ風でやり直す
+}
 function showThrow() {
+  $('redo').hidden = !canRedo(); $('next').textContent = throws.length < total ? t.next : t.toResult;
   const s = $('throwScreen'); s.dataset.foul = !shot.ok;
   put('tMain', nameOf(shot)); put('tGap', noteOf(shot)); put('tInfo', infoOf(shot));
   $('tBest').hidden = !shot.ok || throws.length < 2 || bestOf() !== shot;
@@ -302,7 +316,8 @@ function showResult() {
   const r = b || throws[throws.length - 1], one = mode.kind === 'daily', up = mode.kind === 'meet' && beats(b) && mode.meet < MEETS.length - 1;
   $('rList').hidden = one; $('again').hidden = one; $('rDay').hidden = !one; $('rLabel').hidden = !b && !one;
   put('rLabel', one ? `${t.today}　${dateText()}` : t.best); put('rDay', one ? (streak > 1 ? t.streak.replace('{n}', ltr(streak)) + '　' : '') + t.tomorrow : '');
-  put('again', up ? t.nextMeet : t.again); $('again').onclick = tap(up ? () => begin('meet', mode.meet + 1) : again);
+  put('again', up ? t.nextMeet : t.again); $('again').onclick = tap(withAd(up ? () => begin('meet', mode.meet + 1) : again));
+  put('rRedo', redos ? t.redone.replace('{n}', ltr(redos)) : '');
   $('rNear').hidden = !b?.near; $('rPhoto').hidden = !r.photo; $('rPhoto').replaceChildren(...(r.photo ? [r.photo] : [])); put('rGoal', goalOf(b)); $('rGoal').dataset.won = beats(b);
   $('share').textContent = b ? t.send : t.share;
   card = !r.photo ? null : drawCard(r.photo, { chip: one ? `${t.today} ${dateText()}` : b ? t.challenge : t.title, main: nameOf(r), sub: noteOf(r), ask: b ? t.dare : '', stamp: b?.near ? t.near : '', bad: !b, rtl: isRtl(lang) }).catch(() => null);
@@ -311,11 +326,23 @@ function showResult() {
 const dateText = () => ltr(new Date().toLocaleDateString(lang + '-u-nu-latn', { month: 'numeric', day: 'numeric' }));
 function shareText() {
   const b = bestOf(), one = mode.kind === 'daily', r = throws[0];
-  const s = (one ? `${t.title} ${t.today} ${dateText()}: ${nameOf(r)} (${noteOf(r)})${b ? ' ' + t.dare : ''}` : b ? t.shareText.replace('{d}', metres(b.distance)).replace('{n}', cm(b.gapCm)) + ' ' + t.dare : t.shareFoul) + ' #techgym';
+  const s = (one ? `${t.title} ${t.today} ${dateText()}: ${nameOf(r)} (${noteOf(r)})${b ? ' ' + t.dare : ''}` : b ? t.shareText.replace('{d}', metres(b.distance)).replace('{n}', cm(b.gapCm)) + ' ' + t.dare : t.shareFoul) + (redos ? ` (${t.redone.replace('{n}', ltr(redos))})` : '') + ' #techgym';
   return isRtl(lang) ? s : s.replace(/[\u2066\u2069]/g, '');
+}
+/** アプリでは Android の共有メニューを出す。絵は一時ファイルにしてから渡す */
+async function shareApp(text) {
+  const Share = ads.plugin('Share'), Files = ads.plugin('Filesystem'), blob = await card; let files;
+  try {
+    if (blob && Files) {
+      const data = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ng; r.readAsDataURL(blob); });
+      files = [(await Files.writeFile({ path: 'yarinage.jpg', data, directory: 'CACHE' })).uri];
+    }
+  } catch (e) { console.warn('share image', e); }
+  try { await Share.share(files ? { text, files } : { text }); } catch {}
 }
 async function share() {
   const text = shareText(), url = link(GAME_URL, bestOf());
+  if (ads.native) return shareApp(text + '\n' + url);
   if (navigator.share) {
     const blob = await card, files = blob ? [new File([blob], 'yarinage.jpg', { type: 'image/jpeg' })] : [];
     // 絵と一緒に送るとリンクを落とすアプリがあるので、リンクは文の中に入れる
@@ -330,14 +357,40 @@ async function share() {
   put('toast', t.copied);
 }
 
+/* ---- アプリ（Android）だけの動き：一時停止、戻るボタン ---- */
+/** 全画面広告が閉じてから fn に進む。Web 版ではすぐ進む */
+function withAd(fn) { return async () => { if (busy) return; busy = true; try { await ads.showInterstitial(); } finally { busy = false; } fn(); }; }
+function pause() {
+  if (held || !['ready', 'run', 'slide', 'flag', 'panel'].includes(state) || !$('resultScreen').hidden) return;
+  if (state === 'run') ready(true); // 走っている途中なら、1投に数えずに構えへ戻す
+  held = state; state = 'paused'; stop(); snd.sleep(true); show('pauseScreen', 'resume');
+}
+function resume() {
+  if (!held) return; state = held; held = null; snd.sleep(false);
+  if (state === 'panel') return show('throwScreen', 'next'); show(null); start();
+}
+if (ads.native) {
+  $('appInfo').hidden = false; $('build').textContent = window.APP_VERSION || '';
+  ads.initDone.then(() => { $('adset').hidden = !ads.privacyRequired(); }); $('adset').onclick = ads.showPrivacyOptions;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !ads.isShowing()) pause(); });
+  ads.plugin('App')?.addListener('backButton', () => {
+    if (busy || ads.isShowing()) return;
+    if (!$('pauseScreen').hidden) return $('resume').click();
+    if (!$('howScreen').hidden) return $('back').click();
+    if (!$('meetScreen').hidden) return $('meetBack').click();
+    if (!$('titleScreen').hidden || !$('resultScreen').hidden) return ads.plugin('App').exitApp();
+    pause();
+  });
+}
+
 const tap = fn => () => { snd.wake(); snd.play('tap'); fn(); }, click = (id, fn) => { $(id).onclick = tap(fn); };
-click('start', play); click('daily', daily); click('meetBack', goTitle); click('how', () => show('howScreen', 'back')); click('back', () => show('titleScreen', 'start'));
-click('next', () => ready()); click('home', goTitle); click('share', share);
+click('start', play); click('daily', daily); click('meetBack', goTitle); click('how', () => show('howScreen', 'back')); click('back', withAd(() => show('titleScreen', 'start')));
+click('next', () => throws.length < total ? ready() : showResult()); click('redo', redo); click('home', withAd(goTitle)); click('resume', withAd(resume)); click('quit', withAd(goTitle)); click('share', share);
 const soundIcon = () => $('sound').setAttribute('aria-pressed', String(!snd.isMuted()));
 $('sound').onclick = () => { snd.setMuted(!snd.isMuted()); snd.wake(); soundIcon(); $('sound').blur(); }; soundIcon();
 addEventListener('resize', () => {
   if (!world) return; world.resize();
-  if (state === 'title') drawIdle(true); else if (state === 'ready') drawIdle(false); else if (state === 'panel') world.render(split);
+  if (state === 'title') drawIdle(true); else if (state === 'ready') drawIdle(false); else world.render(split);
 });
 
 /* ---- 読み込み：音と3Dの準備がすべて終わってから「はじめる」を押せるようにする ---- */
@@ -347,6 +400,6 @@ addEventListener('resize', () => {
     const w = createWorld($('view'), mobile, model);
     world = w; drawIdle(false); drawIdle(true); // 1度描いて、走り出しの引っかかりをなくす
     $('view').addEventListener('webglcontextlost', () => location.reload());
-    $('start').dataset.t = 'start'; $('start').textContent = t.start; $('start').disabled = $('daily').disabled = false; state = 'title';
+    $('start').dataset.t = 'start'; $('start').textContent = t.start; $('start').disabled = $('daily').disabled = false; state = 'title'; ads.setBanner(true);
   } catch (e) { console.error(e); $('start').textContent = t.loadError; }
 })();

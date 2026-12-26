@@ -290,7 +290,7 @@ export function createWorld(canvas, mobile, model) {
   /* つま先の写真：つま先と線が両方入る横からの1枚を撮り、絵として返す */
   const cam3 = new THREE.PerspectiveCamera(34, 1, .05, 420);
   function photo(x) {
-    const s = renderer.getSize(size), w = Math.min(s.x, s.y), g = Math.min(3, Math.abs(x)), a = (x < 0 ? x : 0) - .3 - .22 * g, b = x < 0 ? .1 : Math.min(3, x) + .1;
+    const s = renderer.getSize(size), w = Math.min(s.x, s.y), g = Math.min(5, Math.abs(x)), a = (x < 0 ? x : 0) - .3 - .22 * g, b = x < 0 ? .1 : Math.min(5, x) + .1;
     const D = (b - a + .12) / .58, tx = (a + b) / 2, out = document.createElement('canvas'), px = w * renderer.getPixelRatio(); out.width = out.height = 720;
     cam3.position.set(tx + .12 * D, .1 + .3 * D, .95 * D); cam3.lookAt(tx, .06 + g * .16, .03);
     scene.updateMatrixWorld(); for (const [m, q] of shadows) m.matrixWorld.multiplyMatrices(squash, q.matrixWorld);
