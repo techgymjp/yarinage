@@ -90,7 +90,7 @@ test('大会：滑りやすさは倍率どおりで、通過の線はどの大�
     const k = tuneOf(i); assert.ok(Math.abs(slideDistance(6, .5, k) / slideDistance(6, .5) - m.slip) < 1e-9);
     const reach = (wind, far = 0) => { let best = 0; for (let t = 2; t < 9; t += .01) { const p = runAt(t, k); if (p.x < 0) for (const a of [28, 31, 34, 37]) { const r = judge(p.x, p.v, a, wind, 1, k); if (r.ok && r.gapCm >= far) best = Math.max(best, r.distance); } } return best; };
     assert.ok(reach(0) > m.bar, `${i} 無風で届く`); if (i !== 3) assert.ok(reach(-m.wind) > m.bar, `${i} 向かい風でも届く`); // 海辺だけは風を待つ大会
-    assert.ok(reach(0, [1000, 600, 300, 200, 120][i]) < m.bar, `${i} 線から遠いと届かない`); if (i) assert.ok(m.bar > MEETS[i - 1].bar);
+    assert.ok(reach(0, [1150, 600, 220, 200, 120][i]) < m.bar, `${i} 線から遠いと届かない`); if (i) assert.ok(m.bar > MEETS[i - 1].bar);
     for (const a of [0, .3, .7, .999]) for (const b of [0, .999]) assert.ok(Math.abs(windOf(i, a, b)) <= m.wind && windOf(i, a, b) !== 0);
   }
 });

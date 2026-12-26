@@ -2,7 +2,7 @@ import { TUNE, runAt, slideAt, spearAt, judge } from './physics.js';
 import { readFlick } from './flick.js';
 import { strings, LANGS, GAME_URL, detect, isRtl, ltr } from './i18n.js';
 import { decode, link, drawCard } from './challenge.js';
-import { MEETS, CITY, tuneOf, windOf, dayKey, dailyOf, progress, record, todays, useDaily, addPhoto } from './meets.js';
+import { MEETS, CITY, guided, tuneOf, windOf, dayKey, dailyOf, progress, record, todays, useDaily, addPhoto } from './meets.js';
 import * as snd from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -55,7 +55,7 @@ function runCam(x, v) {
 }
 
 function drawIdle(title) {
-  split = 0; world.wind(title ? 1.5 : wind, performance.now() / 1000); world.setMark(title ? null : lastMark);
+  split = 0; world.wind(title ? 1.5 : wind, performance.now() / 1000); world.setMark(title || !guided(mode.meet) ? null : lastMark);
   world.setSkid(0, 0); world.setFlag(null, 0); world.streaks(0, 0, 0, 0, 0);
   if (title) {
     world.pose({ ...still, x: -4, v: 6.4, phase: 1.2 });
@@ -196,7 +196,7 @@ function doRun(now, dt) {
   world.crowd(now - clapAt < 130); // 手拍子は走る調子に合って速くなる
   world.pose({ ...still, x: p.x, v: p.v, phase, tilt: TUNE.weakAngle }); runCam(p.x, p.v);
   const m = Math.min(1, p.v / 6.8); snd.mix(.4, Math.max(0, m * 1.35 - .25) * .2, Math.max(0, m * 2 - .95) * .34, .12, 1 + .07 * m);
-  if (p.x > -13) put('big', t.flick); // そろそろはじく合図
+  if (p.x > -13 && guided(mode.meet)) put('big', t.flick); // そろそろはじく合図
   snd.wind(Math.min(1, p.v / 7) * .8); put('small', ltr(p.v.toFixed(1) + ' m/s'));
 }
 

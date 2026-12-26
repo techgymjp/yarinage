@@ -20,6 +20,8 @@ export function readFlick(samples, up) {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) speed = Math.max(speed, Math.hypot(all[j].x - all[i].x, all[j].y - all[i].y) / Math.max(all[j].t - all[i].t, 30) * 1000);
   if (!from || length < MIN.length || from.y - up.y < MIN.up || speed < MIN.speed) return { ok: false, deg: TUNE.weakAngle, power: 0, length, speed };
   const raw = Math.atan2(from.y - up.y, Math.abs(up.x - from.x)) * 180 / Math.PI;
-  const power = clamp(.65 * clamp((speed - .4) / 2) + .35 * clamp((length - .04) / .13));
-  return { ok: true, deg: Math.round(raw * .62 + 6), power: Math.round(power * 100) / 100, length, speed, from };
+  // 角度：ななめ45度で、いちばん飛ぶ34度。そこから外れた分は1.2倍に効く（約35度より寝かせると腹から落ちる）
+  // 100% は、画面の高さの約1/4を一気にはじいたときだけ。軽いフリックは 50〜80% になる
+  const power = clamp(.65 * clamp((speed - .5) / 3.3) + .35 * clamp((length - .05) / .22));
+  return { ok: true, deg: Math.round(34 + (raw - 45) * 1.2), power: Math.round(power * 100) / 100, length, speed, from };
 }

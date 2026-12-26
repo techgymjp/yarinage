@@ -3,15 +3,17 @@ import { TUNE } from './physics.js';
 
 /** slip: 滑る距離の倍率、wind: 風の強さの上限(m/s)、bar: 通過に必要な距離(m)、clap: 手拍子の大きさ */
 // 通過の距離の目安：全力（100%）・約34度・無風で投げたとき、線から何m以内で止まれば届くか
-//   校庭 9m、競技場 5m、雨 2.4m、海辺 1.7m、決勝 1m
+//   校庭 10m、競技場 4m、雨 1.4m、海辺 1m、決勝 0.7m
 export const MEETS = [
-  { slip: 1.2, wind: 2, bar: 62, clap: .2 },  // 放課後の校庭（土）
-  { slip: 1, wind: 3, bar: 70, clap: .75 },   // 市の競技場（基準）
-  { slip: 1.5, wind: 2, bar: 71, clap: .45 }, // 雨の記録会
-  { slip: 1, wind: 6, bar: 75, clap: .3 },    // 海辺の大会（強い風）
-  { slip: 1, wind: 1, bar: 76, clap: 1.3 }    // 夜の決勝
+  { slip: 1.2, wind: 2, bar: 60, clap: .2 },  // 放課後の校庭（土）
+  { slip: 1, wind: 3, bar: 71.5, clap: .75 },   // 市の競技場（基準）
+  { slip: 1.5, wind: 1, bar: 72.5, clap: .45 }, // 雨の記録会
+  { slip: 1, wind: 6, bar: 76, clap: .3 },    // 海辺の大会（強い風）
+  { slip: 1, wind: .5, bar: 76.5, clap: 1.3 }    // 夜の決勝
 ];
 export const CITY = 1;
+/** はじく合図と、前に離した位置の印を出すか。雨の記録会からは自分の目だけが頼り */
+export const guided = i => i < 2;
 /** その大会での計算用の数値 */
 export const tuneOf = i => ({ ...TUNE, brakeWeak: TUNE.brakeWeak / MEETS[i].slip, brakeStrong: TUNE.brakeStrong / MEETS[i].slip });
 /** 0〜1 の数 a, b から風を決める */
