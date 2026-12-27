@@ -6,7 +6,7 @@ const UNITS = {
   // Google 公式のテスト用広告ユニット
   test: { interstitial: 'ca-app-pub-3940256099942544/1033173712', rewarded: 'ca-app-pub-3940256099942544/5224354917', banner: 'ca-app-pub-3940256099942544/9214589741' },
   // 本番。空の種類は出さない（AdMob で作った広告ユニット ID をここに入れる）
-  production: { interstitial: '', rewarded: '', banner: '' }
+  production: { interstitial: '', rewarded: '', banner: 'ca-app-pub-6411535997477460/7552346367' }
 };
 const RETRY_MS = 20000; // 読み込みに失敗したら少し待って再挑戦する
 const cap = window.Capacitor;
