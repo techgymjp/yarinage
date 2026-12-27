@@ -207,10 +207,10 @@ export function createWorld(canvas, mobile, model) {
   function lookSpear(px, py, pz, tx, ty, tz, fov, k = 1) {
     cp2.lerp(a.set(px, py, pz), k); ct2.lerp(bb.set(tx, ty, tz), k); cam2.fov = lerp(cam2.fov, fov, k); cam2.position.copy(cp2); cam2.lookAt(ct2);
   }
-  function draw(cam, y, h, W, H) { // y は下からの位置
+  function draw(cam, y, h, W, x = 0) { // y は下からの位置
     if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 4 - performance.now() * .013 % 8, cam.position.z); rain.updateMatrixWorld(); }
     sky.position.set(cam.position.x, 0, cam.position.z); cam.aspect = W / h; cam.updateProjectionMatrix();
-    renderer.setViewport(0, y, W, h); renderer.setScissor(0, y, W, h); renderer.render(scene, cam);
+    renderer.setViewport(x, y, W, h); renderer.setScissor(x, y, W, h); renderer.render(scene, cam);
   }
 
   /* 風見の旗：なびく向きが風の向き */
@@ -294,7 +294,7 @@ export function createWorld(canvas, mobile, model) {
     const D = (b - a + .12) / .58, tx = (a + b) / 2, out = document.createElement('canvas'), px = w * renderer.getPixelRatio(); out.width = out.height = 720;
     cam3.position.set(tx + .12 * D, .1 + .3 * D, .95 * D); cam3.lookAt(tx, .06 + g * .16, .03);
     scene.updateMatrixWorld(); for (const [m, q] of shadows) m.matrixWorld.multiplyMatrices(squash, q.matrixWorld);
-    windM.visible = false; renderer.setScissorTest(true); draw(cam3, 0, w, w, w);
+    windM.visible = false; renderer.setScissorTest(true); draw(cam3, 0, w, w);
     out.getContext('2d').drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, 720, 720);
     return out;
   }
@@ -302,12 +302,12 @@ export function createWorld(canvas, mobile, model) {
   return {
     lookSpear, wind, setMark, setRival, crowd, photo, meet,
     pose, streaks, placeSpear, setSkid, setFlag, look, resize, renderer,
-    /** split: 上半分（槍）が占める割合。0なら全画面 */
-    render(split = 0) {
+    /** split: 槍の画面が占める割合。0なら全画面。side なら上下でなく左右に分ける */
+    render(split = 0, side = false) {
       scene.updateMatrixWorld(); for (const [m, s] of shadows) m.matrixWorld.multiplyMatrices(squash, s.matrixWorld);
-      const s = renderer.getSize(size), top = Math.round(s.y * split); renderer.setScissorTest(true);
-      if (top > 1) { windM.visible = wm.opacity > .01; draw(cam2, s.y - top, top, s.x, s.y); windM.visible = false; }
-      draw(camera, 0, s.y - top, s.x, s.y); windM.visible = wm.opacity > .01;
+      const s = renderer.getSize(size), top = Math.round((side ? s.x : s.y) * split); renderer.setScissorTest(true);
+      if (top > 1) { windM.visible = wm.opacity > .01; if (side) draw(cam2, 0, s.y, top); else draw(cam2, s.y - top, top, s.x); windM.visible = false; }
+      if (side) draw(camera, 0, s.y, s.x - top, top); else draw(camera, 0, s.y - top, s.x); windM.visible = wm.opacity > .01;
     },
     /** 重い端末では、投げと投げの間に解像度を下げる */
     lighten() { const n = Math.max(.75, ratio * .8); if (n < ratio) { ratio = n; resize(); } }

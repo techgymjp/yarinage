@@ -1,13 +1,13 @@
 :root { --ink: #14283c; --hot: #d63f16; --track: #2f74ad; --red: #c8102e; --paper: #fffdf7; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1f5a88; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; background: #1f5a88; }
 body {
   color: var(--ink); display: grid; place-items: center;
   font: 700 17px/1.6 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Noto Sans TC", "Noto Sans KR", "Noto Sans Thai", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Arabic", "Segoe UI", Roboto, sans-serif;
 }
 /* 縦画面のゲーム。広い画面では中央に縦長で置く */
-#stage { position: relative; width: min(100vw, 64vh); width: min(100vw, 64dvh); height: 100vh; height: 100dvh; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { position: relative; container-type: inline-size; width: min(100vw, 64vh); width: min(100vw, 64dvh); height: 100vh; height: 100dvh; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 button, select { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
@@ -33,8 +33,8 @@ button:disabled { opacity: .75; cursor: default; }
 /* タイトル、遊び方、結果 */
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 26px); }
 .buttons { margin-top: auto; display: grid; gap: 12px; }
-h1 { margin: 5vh 0 0; text-align: center; color: #fff; font-size: clamp(42px, 15vmin, 76px); line-height: 1.2; font-weight: 900; overflow-wrap: break-word; text-shadow: 0 3px 0 #1c5686; }
-html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36px, 11.5vmin, 58px); }
+h1 { margin: 5vh 0 0; text-align: center; color: #fff; font-size: clamp(42px, 15cqw, 76px); line-height: 1.2; font-weight: 900; overflow-wrap: break-word; text-shadow: 0 3px 0 #1c5686; }
+html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36px, 11.5cqw, 58px); }
 #lang { align-self: flex-end; height: 44px; max-width: 70%; padding: 0 12px; border: 0; border-radius: 12px; background: var(--paper); font-size: 16px; }
 .sheet { background: var(--paper); overflow-y: auto; touch-action: pan-y; }
 .sheet h2 { margin: 10px 0 18px; font-size: 32px; line-height: 1.3; font-weight: 900; }
@@ -45,7 +45,7 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 .low { justify-content: flex-end; overflow-y: auto; }
 .card { width: 100%; padding: 18px 18px 16px; border-radius: 22px; background: var(--paper); text-align: center; }
 #tCount, #rLabel { font-size: 16px; line-height: 1.4; }
-.mark { font-size: clamp(38px, 13vmin, 60px); font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mark { font-size: clamp(38px, 13cqw, 60px); font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .gap { margin-bottom: 14px; font-size: 21px; color: var(--track); }
 [data-foul=true] :is(.mark, .gap) { color: var(--red); }
 #rList { list-style: none; margin: 0 0 14px; padding: 0; font-size: 16px; }
@@ -55,7 +55,7 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .pair button { background: #dcebf6; padding-inline: 8px; }
 #toast { min-height: 1.5em; margin: 6px 0 -8px; font-size: 15px; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
-@media (max-height: 620px) { h1 { margin-top: 0; } .card { padding: 12px; } .gap, #rList { margin-bottom: 8px; } }
+@media (max-height: 620px) { h1 { margin-top: 14px; } .card { padding: 12px; } .gap, #rList { margin-bottom: 8px; } }
 #tBest { width: fit-content; margin: 6px auto 0; padding: 2px 14px; border-radius: 8px; background: #ffd21f; }
 
 /* 風と角度 */
@@ -71,7 +71,7 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 #angle b { min-width: 2.1em; text-align: end; }
 #angle[data-low=true] { background: var(--red); color: #fff; }
 #angle[data-low=true] #angleLine { stroke: #fff; }
-#small { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 74px); margin: 0; }
+#small { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 90px); margin: 0; }
 :is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #wind { display: none; }
 
 /* 上に槍、下につま先 */
@@ -116,7 +116,7 @@ html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(36p
 #rGoal[data-won=true] { padding: 2px 16px; border-radius: 8px; background: #35a04a; color: #fff; }
 button.send { background: #ffd21f; font-size: 20px; min-height: 58px; }
 .pair button.main { background: var(--hot); min-height: 52px; font-size: 18px; }
-#goal { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 74px); display: flex; direction: ltr; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 12px; background: #ffd21f; font-size: 18px; font-variant-numeric: tabular-nums; }
+#goal { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 90px); display: flex; direction: ltr; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 12px; background: #ffd21f; font-size: 18px; font-variant-numeric: tabular-nums; }
 #goal svg { width: 20px; fill: var(--hot); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
 :is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #goal { display: none; }
 #dare { width: fit-content; max-width: 100%; margin: 3vh auto 0; padding: 12px 26px 14px; border-radius: 18px; background: var(--paper); text-align: center; line-height: 1.35; }
@@ -150,3 +150,47 @@ button.send { background: #ffd21f; font-size: 20px; min-height: 58px; }
 #pauseScreen h2 { margin: 4px 0 16px; font-size: 30px; line-height: 1.3; } #pauseScreen button + button { margin-top: 10px; background: #dcebf6; }
 #appInfo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; padding: 6px 12px; border-radius: 12px; background: var(--paper); font-size: 14px; }
 #appInfo a { color: var(--track); padding: 6px 0; } #appInfo button { width: auto; min-height: 36px; padding: 4px 10px; background: #dcebf6; }
+
+/* 横に持ったスマホ：画面いっぱいを使う（条件は main.js の wide と同じ） */
+@media (orientation: landscape) and (max-height: 500px) {
+  #stage { width: 100vw; --l: max(16px, env(safe-area-inset-left)); --r: max(16px, env(safe-area-inset-right)); }
+  #count, #small { left: var(--l); } #sound, #goal { right: var(--r); }
+  :is([data-mode=ready], [data-mode=run]) #big { bottom: calc(env(safe-area-inset-bottom) + 9vh); }
+  /* 左に槍、右につま先 */
+  #split { left: 50%; right: auto; top: 0; width: 5px; height: 100%; margin: 0 0 0 -2px; }
+  #dist { left: calc(25% + 16px); max-width: 26%; font-size: 24px; }
+  :is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #angle { left: 25%; top: auto; bottom: calc(env(safe-area-inset-bottom) + 14px); }
+  :is([data-mode=slide], [data-mode=safe], [data-mode=foul]) #big { left: calc(50% + 12px); right: calc(var(--r) + 52px); top: 14px; max-width: none; }
+  #near { left: 75%; max-width: 46%; bottom: 12vh; padding: 10px 24px; font-size: 34px; }
+
+  .screen { padding: calc(env(safe-area-inset-top) + 12px) var(--r) calc(env(safe-area-inset-bottom) + 12px + var(--banner-h, 0px)) var(--l); }
+  #titleScreen { display: grid; grid-template-columns: minmax(0, 1fr) min(300px, 44%); grid-template-rows: auto auto 1fr; column-gap: 20px; }
+  #lang { grid-area: 1 / 2; justify-self: end; max-width: 100%; }
+  h1 { grid-area: 1 / 1 / 3 / 2; margin: 0; font-size: clamp(36px, 7.4cqw, 60px); }
+  html:not([lang=ja]):not([lang=ko]):not([lang=zh-Hant]) h1 { font-size: clamp(28px, 5.8cqw, 50px); }
+  #dare { grid-area: 3 / 1; align-self: end; margin: 0 auto; padding: 8px 20px 10px; } #dare b { font-size: 36px; }
+  #titleScreen .buttons { grid-area: 2 / 2 / 4 / 3; gap: 10px; }
+
+  .sheet { padding-bottom: 0; } .sheet h2 { margin: 0 0 10px; font-size: 26px; }
+  #meetList { grid-template-columns: 1fr 1fr; } #meetList button { min-height: 66px; }
+  .sheet .buttons { padding: 10px 0 calc(env(safe-area-inset-bottom) + 12px); } .sheet .buttons button { min-height: 48px; }
+
+  .card { position: relative; width: min(100%, 460px); margin: auto; padding: 12px 16px; }
+  .low .card { margin: auto; }
+  .card:has(.photo:not(:empty)) { width: min(100%, 620px); padding-inline-start: calc(38% + 16px); }
+  .photo, #resultScreen .photo { position: absolute; inset-block: 0; inset-inline-start: 0; width: 38%; height: auto; margin: 0; border-radius: 0; }
+  .card { overflow: hidden; }
+  .mark, #resultScreen .mark { font-size: 38px; } .gap { margin-bottom: 6px; font-size: 19px; }
+  .near { padding: 7px 18px; font-size: 18px; } .goal { margin: 0 auto 8px; } #tInfo { margin: 0 0 8px; }
+  button, button.main, button.send { min-height: 46px; }
+  /* 結果：記録と3投の一覧を並べ、ボタンは下に1列 */
+  #resultScreen .card { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; align-content: center; width: min(100%, 780px); }
+  #resultScreen .card:has(.photo:not(:empty)) { padding-inline-start: calc(26% + 14px); }
+  #resultScreen .photo { width: 26%; }
+  #resultScreen .card > div:not(.photo, .pair) { grid-column: 1; } #resultScreen .card > #toast { grid-area: 13 / 1 / 14 / 3; margin: 4px 0 0; min-height: 0; }
+  #rList { grid-column: 2; grid-row: 1 / span 8; align-self: center; margin: 0; font-size: 15px; } #rList li { padding: 5px 6px; }
+  #share { grid-area: 12 / 1; } #resultScreen .card > .pair { grid-area: 12 / 2; margin: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 640px) { /* 小さいスマホでは、つま先の写真は1投ごとの画面だけに出す */
+  #resultScreen .photo { display: none; } #resultScreen .card:has(.photo:not(:empty)) { padding-inline-start: 16px; }
+}

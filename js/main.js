@@ -30,9 +30,12 @@ function applyLang(l) {
 }
 $('lang').append(...LANGS.map(l => new Option(strings[l].name, l)));
 $('lang').value = lang;
-$('lang').onchange = e => { applyLang(e.target.value); try { localStorage.setItem('yarinage.lang', lang); } catch {} };
+$('lang').onchange = e => { applyLang(e.target.value); if (world && state === 'title') drawIdle(true); try { localStorage.setItem('yarinage.lang', lang); } catch {} };
 if (mobile) $('pc').remove(); // スマホにはPCの操作を載せない
 applyLang(lang);
+
+// 横に持ったスマホ：画面いっぱいを使い、槍とつま先を左右に分ける（条件は style.css と同じ）
+const wide = matchMedia('(orientation: landscape) and (max-height: 500px)');
 
 /* ---- 画面の切り替え ---- */
 const SCREENS = ['titleScreen', 'meetScreen', 'howScreen', 'throwScreen', 'resultScreen', 'pauseScreen'], BANNER = ['titleScreen', 'meetScreen', 'howScreen', 'resultScreen', 'pauseScreen'];
@@ -63,7 +66,8 @@ function drawIdle(title) {
   world.setSkid(0, 0); world.setFlag(null, 0); world.streaks(0, 0, 0, 0, 0);
   if (title) {
     world.pose({ ...still, x: -4, v: 6.4, phase: 1.2 });
-    world.look(-6.6, .75, 3.1, -3.9, 1.32, -.2, 46);
+    if (wide.matches) { const k = document.documentElement.dir === 'rtl' ? -.9 : .75; world.look(-6.6, .75, 3.1, -3.9 + k, 1.5, -.2 + k * .85, 46); } // ボタンの反対側に選手を置く
+    else world.look(-6.6, .75, 3.1, -3.9, 1.32, -.2, 46);
   } else { world.pose({ ...still, tilt: angle }); runCam(TUNE.startX, 0); }
   world.render();
 }
@@ -159,12 +163,14 @@ function launch(x, v, thrown, power = 0) {
   showAngle(); showPower(power); snd.mix(0, 0, 0, .03); snd.play('skid', .8, .75); // 離した瞬間に曲が消え、静けさと鼓動だけが残る
 }
 const stage = $('stage');
-stage.addEventListener('pointerdown', e => {
+document.addEventListener('pointerdown', e => { // 広い画面では、枠の外を押しても走れる
   if (e.button || e.target.closest('button, select, .screen')) return;
   e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch {}
   trail = []; press(e.pointerId, stamp(e)); track(e);
 });
-const place = e => ({ x: e.clientX / stage.clientHeight, y: e.clientY / stage.clientHeight });
+// 長い辺を1とする。持ち方を変えても、同じ長さのフリックは同じ強さになる
+const unit = () => wide.matches ? stage.clientWidth : stage.clientHeight;
+const place = e => ({ x: e.clientX / unit(), y: e.clientY / unit() });
 function track(e) {
   if (pressed !== e.pointerId || state !== 'run') return;
   const all = e.getCoalescedEvents?.(); for (const q of all?.length ? all : [e]) trail.push({ t: stamp(q), ...place(q) });
@@ -173,7 +179,7 @@ function track(e) {
 addEventListener('pointermove', track);
 /** はじいた軌跡を一瞬だけ見せる */
 function showTrail(a, b) {
-  const h = stage.clientHeight, r = stage.getBoundingClientRect(), s = $('trail').style, dx = (b.x - a.x) * h, dy = (b.y - a.y) * h;
+  const h = unit(), r = stage.getBoundingClientRect(), s = $('trail').style, dx = (b.x - a.x) * h, dy = (b.y - a.y) * h;
   s.left = a.x * h - r.left + 'px'; s.top = a.y * h - r.top + 'px'; s.width = Math.hypot(dx, dy) + 'px'; s.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
   $('trail').getAnimations?.().forEach(q => q.cancel()); $('trail').animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-in' });
 }
@@ -190,7 +196,7 @@ function frame(now) {
   if (raw < .2) { slow += raw; frames++; }
   world.wind(wind, now / 1000);
   if (state === 'run') doRun(now, dt); else if (state === 'slide') doSlide(dt); else if (state === 'flag') doFlag(dt);
-  if (raf) world.render(split);
+  if (raf) world.render(split, wide.matches);
 }
 
 function doRun(now, dt) {
@@ -212,15 +218,15 @@ function poseShot(x, v, wob) {
   world.setSkid(shot.x, x);
 }
 function toeCam(x, v, k) {
-  const d = 1.05 + Math.min(1, v / 6) * .95, s = split / SPLIT;
+  const d = 1.05 + Math.min(1, v / 6) * .95, s = split / part();
   world.look(x - .62 * d, .3 + .24 * d, .92 * d + .1, x + .03 + .05 * s, .2 - .1 * s, .03, 42 - 15 * s, k);
 }
-const SPLIT = .46; // 上に映す槍の画面の割合
+const part = () => wide.matches ? .5 : .46; // 上（横に持ったときは左）に映す槍の画面の割合
 /** 上の画面。槍はふつうの速さで飛ぶ */
 function flySpear(dt) {
   if (!shot.thrown) return;
   const f = shot.flight, time = wall, s = spearAt(shot.x, f, time);
-  split = SPLIT * (1 - (1 - Math.min(1, wall / .2)) ** 3); $('split').hidden = false;
+  split = part() * (1 - (1 - Math.min(1, wall / .2)) ** 3); $('split').hidden = false;
   if (time < f.time) {
     const near = Math.max(0, 1 - (f.time - time) / .5), q = Math.sin(s.pitch), first = 1 - Math.min(1, time / .3);
     world.lookSpear(s.x - 4.4 + near * .5, Math.max(1.15, s.y + .5 - 1.9 * q), 1.6 + near * .7 + first, s.x + .6, Math.max(.5, s.y + q * .9 - .2), .2, 58);
@@ -271,7 +277,7 @@ function doFlag(dt) {
 
 /* ---- 結果 ---- */
 function finish() {
-  stop(); shot.photo = world.photo(shot.stopX); world.render(split); state = 'panel';
+  stop(); shot.photo = world.photo(shot.stopX); world.render(split, wide.matches); state = 'panel';
   throws.push(shot);
   if (!shot.ok) snd.play('lose', .6);
   setTimeout(() => { if (state === 'panel') calm(); }, shot.ok ? 1500 : 1100);
@@ -390,7 +396,7 @@ const soundIcon = () => $('sound').setAttribute('aria-pressed', String(!snd.isMu
 $('sound').onclick = () => { snd.setMuted(!snd.isMuted()); snd.wake(); soundIcon(); $('sound').blur(); }; soundIcon();
 addEventListener('resize', () => {
   if (!world) return; world.resize();
-  if (state === 'title') drawIdle(true); else if (state === 'ready') drawIdle(false); else world.render(split);
+  if (state === 'title') drawIdle(true); else if (state === 'ready') drawIdle(false); else world.render(split, wide.matches);
 });
 
 /* ---- 読み込み：音と3Dの準備がすべて終わってから「はじめる」を押せるようにする ---- */
