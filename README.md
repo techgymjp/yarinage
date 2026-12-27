@@ -48,7 +48,7 @@
 | 全画面 | 遊び始めるとき、トップへ戻るとき、再開するとき、もう一度遊ぶときに毎回 |
 | リワード | 記録なしになった1投を、同じ風で投げ直す（1ゲーム2回まで。「今日の1投」では使えない）。回数は結果とシェア文に出る |
 
-- 本番の広告ユニット ID は `js/ads.js` の `UNITS.production`、AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id` に入れます。**今はアプリ ID とバナーだけ本番の ID が入っています**（空の種類は本番ビルドで出ません）。
+- 本番の広告ユニット ID は `js/ads.js` の `UNITS.production`、AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id` に入れます。**今はリワードだけ本番の ID が入っていません**（空の種類は本番ビルドで出ません）。
 - 本番の広告を自分でタップしないでください。動作確認はリリースの APK で行います。
 - アイコンと起動画面の元画像は `resources/`、ストア用の画像と文章は `docs/store/` にあります。
 
