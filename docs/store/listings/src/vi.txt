@@ -1,0 +1,55 @@
+Ném lao 3D: Điền kinh
+Chạy đà, ném lao rồi dừng lại trước vạch. Game điền kinh 3D chơi bằng một ngón!
+Lao đã bay đi. Bạn có dừng lại được không?
+
+Hãy chạy đà, ném lao và giữ người lại trước vạch trong trò chơi ném lao 3D này. Ném càng gần vạch, thành tích càng xa. Nhưng nếu mũi chân chạm vạch, cú ném đó sẽ mất.
+Chạy đà, góc ném, gió và lòng can đảm để dừng lại: trò chơi thể thao điền kinh này gói những giây phút hồi hộp nhất vào một ngón tay. Không cần bấm liên tục. Mỗi cú ném chỉ khoảng 10 giây, rất hợp với lúc nghỉ ngắn.
+
+■ Cách chơi
+{HOW}
+
+■ Tất cả nằm ở mũi chân
+Ngay khi ném, màn hình chia làm hai. Phía trên, cây lao xé gió bay đi. Phía dưới, bàn chân bạn trượt chậm về vạch trắng, và chỉ còn nghe tiếng tim đập. Dừng sát vạch, bạn nhận dấu vàng. Bước qua, cờ đỏ sẽ giơ lên. Ảnh bàn chân được lưu lại để bạn xem lại những cú ném sát nút nhất.
+
+■ Năm giải đấu để chinh phục
+{MEETS}
+Mặt sân, sức gió và không khí ở mỗi giải đều khác nhau. Chỉ ném theo một kiểu thì không đủ.
+
+■ Mẹo để ném xa hơn
+・Hãy tập dừng lại trước. Bắt đầu bằng cú vuốt nhẹ, rồi tăng lực từng chút một
+・Nhắm góc 45°. Nếu ném quá thấp, lao rơi nằm ngang và không được tính
+・Ném cao hơn khi gió xuôi, thấp hơn khi gió ngược
+・Trời mưa thì thả lao sớm hơn nhiều so với bình thường
+・Cú đầu chắc chắn, cú hai tốt hơn, cú ba dốc toàn lực
+
+■ Cú ném hôm nay
+Mỗi ngày một lần, mọi người ném ở cùng một giải, cùng một sức gió. Không có cơ hội thứ hai. Hãy quay lại mỗi ngày để kéo dài chuỗi ngày của bạn.
+
+■ Thách đấu bạn bè
+Gửi ảnh mũi chân và thành tích của bạn. Bạn bè sẽ thi đấu ở cùng một giải, cùng một sức gió. Không ai viện cớ được!
+
+■ Kỹ năng, không phải may mắn
+Cùng tốc độ, vị trí, góc, lực và gió thì khoảng cách luôn giống nhau. Bạn giỏi lên bao nhiêu, con số tăng lên bấy nhiêu.
+
+■ Điều thú vị về môn ném lao
+・Lao nam nặng 800 g, lao nữ nặng 600 g
+・Đường chạy đà rộng 4 m, còn vạch ném là một cung tròn bán kính 8 m
+・Mũi lao phải chạm đất trước thì cú ném mới được tính
+・Góc ném tốt nhất vào khoảng 35° chứ không phải 45°, vì cây lao được không khí nâng đỡ
+
+■ Dành cho bạn nếu bạn thích
+・Điền kinh và các môn ném
+・Trò chơi thể thao một tay cho lúc rảnh ngắn
+・Trò chơi tính khoảng cách dựa vào góc và thời điểm
+・So kỷ lục với bạn bè
+
+■ Câu hỏi thường gặp
+Hỏi: Có chơi ngoại tuyến được không?
+Đáp: Được. Kết nối chỉ dùng cho quảng cáo và khi gửi hoặc mở lời thách đấu.
+Hỏi: Quảng cáo xuất hiện ở đâu?
+Đáp: Có biểu ngữ ở menu và kết quả, quảng cáo toàn màn hình giữa các lượt chơi, không bao giờ xuất hiện khi đang ném. Sau cú ném không có thành tích, bạn có thể xem quảng cáo để ném lại với cùng sức gió (tối đa 2 lần mỗi lượt chơi, trừ Cú ném hôm nay).
+Hỏi: Nếu có cuộc gọi đến thì sao?
+Đáp: Trò chơi tự tạm dừng, và lượt chạy đang dở không bị tính.
+
+Màn hình dọc, 20 ngôn ngữ. Vận động viên và giải đấu đều là hư cấu.
+Vạch trắng đang chờ. Bạn dám bước thêm một bước không?

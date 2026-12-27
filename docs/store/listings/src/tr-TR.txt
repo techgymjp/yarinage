@@ -1,0 +1,55 @@
+Cirit Atma 3D: Atletizm
+Koş, ciridi fırlat ve çizgiden önce dur! Tek parmakla oynanan 3D atletizm oyunu.
+Cirit elinden çıktı. Peki durabilecek misin?
+
+Bu 3D cirit atma oyununda pistte hızlan, ciridi fırlat ve çizgiden önce kendini tut. Çizgiye ne kadar yakın atarsan derecen o kadar uzun olur. Ama ayak ucun çizgiye değerse o atış yanar.
+Koşu, açı, rüzgâr ve durma cesareti: bu atletizm ve spor oyunu, sporun en heyecanlı saniyelerini tek parmağa sığdırıyor. Düğmelere durmadan basmak yok. Bir atış yaklaşık 10 saniye sürer, kısa bir molaya tam uyar.
+
+■ Nasıl oynanır
+{HOW}
+
+■ Her şey ayak ucunda biter
+Attığın anda ekran ikiye bölünür. Üstte cirit gökyüzünü yarar. Altta ayağın beyaz çizgiye doğru yavaşça kayar ve yalnızca kalp atışı duyulur. Tam önünde durursan altın işareti kazanırsın. Geçersen kırmızı bayrak kalkar. Ayağının fotoğrafı saklanır, böylece en kıl payı atışlarına yeniden bakabilirsin.
+
+■ Kazanılacak beş yarışma
+{MEETS}
+Her yarışmada zemin, rüzgâr ve hava değişir. Hep aynı şekilde atmak yetmez.
+
+■ Daha uzağa atmak için ipuçları
+・Önce durmayı öğren. Hafif kaydırmalarla başla, gücü yavaş yavaş artır
+・45° hedefle. Çok yatık atarsan cirit karnının üstüne düşer ve derece sayılmaz
+・Arkadan rüzgârda daha yüksek, karşıdan rüzgârda daha alçak at
+・Yağmurda her zamankinden çok daha erken bırak
+・İlk atış güvenli, ikincisi daha iyi, üçüncüsü tam risk
+
+■ Günün atışı
+Günde bir kez herkes aynı yarışmada ve aynı rüzgârda atar. İkinci şans yok. Serini uzatmak için her gün geri gel.
+
+■ Arkadaşlarına meydan oku
+Ayak ucu fotoğrafını ve dereceni gönder. Arkadaşın aynı yarışmada, aynı rüzgârda sana karşı atar. Bahane yok!
+
+■ Şans değil, beceri
+Aynı hız, konum, açı, güç ve rüzgâr her zaman aynı mesafeyi verir. Sen geliştikçe rakamların da gelişir.
+
+■ Cirit hakkında bilgiler
+・Erkek ciridi 800 g, kadın ciridi 600 g ağırlığındadır
+・Koşu yolu 4 m genişliğindedir, çizgi ise 8 m yarıçaplı bir yaydır
+・Atışın sayılması için önce ciridin ucu yere değmelidir
+・En iyi açı 45° değil, yaklaşık 35°'dir, çünkü ciridi hava taşır
+
+■ Bunları seviyorsan sana göre
+・Atletizm ve atma branşları
+・Kısa molalarda tek elle oynanan spor oyunları
+・Açı ve zamanlamaya dayanan mesafe oyunları
+・Arkadaşlarla rekor karşılaştırmak
+
+■ Sık sorulan sorular
+S: İnternetsiz oynanır mı?
+C: Evet. Bağlantı yalnızca reklamlar ve meydan okuma göndermek ya da açmak için kullanılır.
+S: Reklamlar nerede çıkar?
+C: Menülerde ve sonuçlarda banner, oyunlar arasında tam ekran reklam vardır; atış sırasında asla çıkmaz. Derecesiz bir atıştan sonra reklam izleyip aynı rüzgârda yeniden atabilirsin (oyun başına en fazla 2 kez, Günün atışı hariç).
+S: Oynarken telefon çalarsa ne olur?
+C: Oyun kendiliğinden durur, yarım kalan koşu atış sayılmaz.
+
+Dikey ekran, 20 dil. Sporcular ve yarışmalar kurgusaldır.
+Beyaz çizgi seni bekliyor. Bir adım daha atmaya cesaretin var mı?
