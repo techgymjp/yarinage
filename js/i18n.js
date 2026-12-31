@@ -187,6 +187,31 @@ export const LANGS = Object.keys(T);
 const K2 = ['tail', 'head', 'flat', 'stepA', 'stepW', 'pc', 'flick', 'step2'], K3 = ['challenge', 'near', 'dare', 'send', 'won', 'behind', 'stepC'];
 const K4 = ['m0', 'm1', 'm2', 'm3', 'm4', 'c0', 'c1', 'c2', 'c3', 'c4', 'today', 'meets', 'bar', 'passed', 'champ', 'nextMeet', 'tomorrow', 'streak', 'stepM'], K5 = ['paused', 'resume', 'redo', 'redone', 'toResult', 'privacy', 'adset'];
 export const strings = Object.fromEntries(LANGS.map(l => [l, Object.fromEntries([...K.map((k, i) => [k, T[l][i]]), ...K2.map((k, i) => [k, T2[l][i]]), ...K3.map((k, i) => [k, T3[l][i]]), ...K4.map((k, i) => [k, T4[l][i]]), ...K5.map((k, i) => [k, T5[l][i]])])]));
+// Web 版のタイトル画面に出す Google Play へのリンク
+const PLAY = {
+  ja: 'Android アプリ（Google Play）',
+  en: 'Android app (Google Play)',
+  es: 'App para Android (Google Play)',
+  pt: 'App para Android (Google Play)',
+  de: 'Android-App (Google Play)',
+  fr: 'Appli Android (Google Play)',
+  it: 'App Android (Google Play)',
+  ko: 'Android 앱 (Google Play)',
+  id: 'Aplikasi Android (Google Play)',
+  ru: 'Android-приложение (Google Play)',
+  vi: 'Ứng dụng Android (Google Play)',
+  tr: 'Android uygulaması (Google Play)',
+  th: 'แอป Android (Google Play)',
+  ar: 'تطبيق Android (Google Play)',
+  hi: 'Android ऐप (Google Play)',
+  bn: 'Android অ্যাপ (Google Play)',
+  ur: 'Android ایپ (Google Play)',
+  sw: 'Programu ya Android (Google Play)',
+  ta: 'Android செயலி (Google Play)',
+  'zh-Hant': 'Android 應用程式（Google Play）',
+};
+for (const l of LANGS) strings[l].getApp = PLAY[l];
+
 export const isRtl = l => l === 'ar' || l === 'ur';
 
 export function detect() {

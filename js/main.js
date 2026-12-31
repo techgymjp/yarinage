@@ -375,6 +375,7 @@ function resume() {
   if (!held) return; state = held; held = null; snd.sleep(false);
   if (state === 'panel') return show('throwScreen', 'next'); show(null); start();
 }
+$('getApp').hidden = ads.native; // Google Play へのリンクは Web 版だけ
 if (ads.native) {
   $('appInfo').hidden = false; $('build').textContent = window.APP_VERSION || '';
   ads.initDone.then(() => { $('adset').hidden = !ads.privacyRequired(); }); $('adset').onclick = ads.showPrivacyOptions;
